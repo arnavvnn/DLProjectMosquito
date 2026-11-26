@@ -1,0 +1,27 @@
+{
+ "f0_median_hz": {
+  "an arabiensis": 429.6875,
+  "culex pipiens complex": 472.65625,
+  "an funestus ss": 480.46875,
+  "an squamosus": 402.34375,
+  "an maculipalpis": 390.625,
+  "ma uniformis": 390.625,
+  "an funestus sl": 460.9375,
+  "ae aegypti": 339.84375
+ },
+ "inband_snr_db_by_experiment": {
+  "train: USA/culture/phone": 13.347367286682129,
+  "testB: UK/culture/phone": -121.82811737060547,
+  "train: UK/cup/telinga": -107.38800811767578,
+  "train: Tanzania/cup/telinga": -78.95681762695312,
+  "train: Kenya/culture/phone": -89.36106872558594,
+  "testB: UK/culture/telinga": -109.29377746582031,
+  "testA: Tanzania/field/phone": 1.7346519231796265,
+  "train: Thailand/cup/telinga": -111.84441375732422
+ },
+ "experiment_decodability_from_background_spectra": {
+  "accuracy": 0.9893333333333333,
+  "n_classes": 5,
+  "chance": 0.2
+ }
+}

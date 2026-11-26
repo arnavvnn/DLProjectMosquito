@@ -1,0 +1,7 @@
+# --- idea pilots added 21 Nov 13:40 IST (exploratory: Freq-MixStyle device-style augmentation, borrowed from multi-device acoustic scene classification) ---
+idea_fms_s0	--task det --weight none --fms 0.5 --seed 0
+idea_fmskl_s0	--task det --weight none --fms 0.5 --lam_kl 1.0 --kl_weight none --seed 0
+idea_fms_s1	--task det --weight none --fms 0.5 --seed 1
+idea_fmskl_s1	--task det --weight none --fms 0.5 --lam_kl 1.0 --kl_weight none --seed 1
+idea_fms_s2	--task det --weight none --fms 0.5 --seed 2
+idea_fmskl_s2	--task det --weight none --fms 0.5 --lam_kl 1.0 --kl_weight none --seed 2

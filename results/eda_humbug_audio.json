@@ -1,0 +1,67 @@
+{
+ "f0_median_hz": {
+  "an arabiensis": 429.6875,
+  "culex pipiens complex": 472.65625,
+  "an funestus ss": 480.46875,
+  "an squamosus": 402.34375,
+  "an maculipalpis": 390.625,
+  "ma uniformis": 390.625,
+  "an funestus sl": 460.9375,
+  "ae aegypti": 339.84375
+ },
+ "experiment_decodability_from_background_spectra": {
+  "accuracy": 0.9893333333333333,
+  "n_classes": 5,
+  "chance": 0.2
+ },
+ "harmonic_to_floor_db_by_experiment": {
+  "testA: Tanzania/field/phone": {
+   "median_db": 17.250707626342773,
+   "q25": 13.542367935180664,
+   "q75": 21.07399559020996,
+   "n": 150
+  },
+  "testB: UK/culture/phone": {
+   "median_db": 13.475314140319824,
+   "q25": 10.989741325378418,
+   "q75": 15.904044151306152,
+   "n": 150
+  },
+  "testB: UK/culture/telinga": {
+   "median_db": 19.425254821777344,
+   "q25": 17.029762268066406,
+   "q75": 22.259231567382812,
+   "n": 150
+  },
+  "train: Kenya/culture/phone": {
+   "median_db": 13.738021850585938,
+   "q25": 11.804210662841797,
+   "q75": 16.827444076538086,
+   "n": 150
+  },
+  "train: Tanzania/cup/telinga": {
+   "median_db": 18.436311721801758,
+   "q25": 14.64725112915039,
+   "q75": 22.754318237304688,
+   "n": 150
+  },
+  "train: Thailand/cup/telinga": {
+   "median_db": 18.948139190673828,
+   "q25": 15.628413200378418,
+   "q75": 22.545148849487305,
+   "n": 150
+  },
+  "train: UK/cup/telinga": {
+   "median_db": 22.808399200439453,
+   "q25": 19.404441833496094,
+   "q75": 26.043928146362305,
+   "n": 150
+  },
+  "train: USA/culture/phone": {
+   "median_db": 32.02318572998047,
+   "q25": 32.02318572998047,
+   "q75": 32.02318572998047,
+   "n": 1
+  }
+ }
+}

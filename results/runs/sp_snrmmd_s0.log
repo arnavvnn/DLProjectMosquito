@@ -1,0 +1,28 @@
+GpuFreq=control_disabled
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 15193.16it/s]
+[transformers] [1mASTModel LOAD REPORT[0m from: MIT/ast-finetuned-audioset-10-10-0.4593
+Key                         | Status     |  | 
+----------------------------+------------+--+-
+classifier.layernorm.weight | UNEXPECTED |  | 
+classifier.dense.bias       | UNEXPECTED |  | 
+classifier.dense.weight     | UNEXPECTED |  | 
+classifier.layernorm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+trainable params: 305,676  device=cuda
+~/mosquito/src/train_final.py:294: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  scaler.step(opt); scaler.update(); sched.step(); step += 1; agg.append(loss.item())
+{"epoch": 0, "loss": NaN, "sec": 66.7569146156311, "s0": 8.336666666666666}
+{"epoch": 1, "loss": NaN, "sec": 65.02426433563232, "s0": 6.67}
+{"epoch": 2, "loss": NaN, "sec": 62.71864986419678, "s0": 5.003333333333334, "val": {"acc": 0.3, "ece": 0.06229853928089141, "nll": 1.9259814023971558}}
+{"epoch": 3, "loss": NaN, "sec": 63.5448853969574, "s0": 3.336666666666667}
+{"epoch": 4, "loss": NaN, "sec": 65.43735980987549, "s0": 1.67}
+{"epoch": 5, "loss": NaN, "sec": 65.44108176231384, "s0": 0.0033333333333338544, "val": {"acc": 0.26566666666666666, "ece": 0.12018543783823649, "nll": 2.051147699356079}}
+{"epoch": 6, "loss": NaN, "sec": 64.96201157569885, "s0": 0.0}
+{"epoch": 7, "loss": NaN, "sec": 64.72243809700012, "s0": 0.0}
+{"epoch": 8, "loss": NaN, "sec": 64.20448851585388, "s0": 0.0, "val": {"acc": 0.065, "ece": 0.08130600810050964, "nll": 2.0276215076446533}}
+{"epoch": 9, "loss": 3.0435241532325743, "sec": 63.675551652908325, "s0": 0.0}
+{"epoch": 10, "loss": NaN, "sec": 64.0062837600708, "s0": 0.0}
+{"epoch": 11, "loss": NaN, "sec": 64.34363079071045, "s0": 0.0, "val": {"acc": 0.11266666666666666, "ece": 0.03167128547032674, "nll": 2.042116641998291}}
+FINAL {"temperature": 0.2846771657346198, "val": {"acc": 0.11266666666666666, "ece": 0.03167128547032674, "nll": 2.042116641998291}, "val_ts": {"acc": 0.11266666666666666, "ece": 0.08731221656004587, "nll": 1.9837177991867065}, "test": {"acc": 0.10930668332292318, "ece": 0.0350325652150941, "nll": 2.0447704792022705, "BA_seen": 0.16666666666666666, "ece_seen": 0.018028799660201184, "BA_unseen": 0.1111111111111111, "ece_unseen": 0.128164733671847, "DSG": 0.05555555555555555}, "test_ts": {"acc": 0.10930668332292318, "ece": 0.09067849406296578, "nll": 1.9930397272109985, "BA_seen": 0.16666666666666666, "ece_seen": 0.0736692005781772, "BA_unseen": 0.1111111111111111, "ece_unseen": 0.18384096519343346, "DSG": 0.05555555555555555}}

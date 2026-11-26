@@ -1,0 +1,18 @@
+species,files,seconds,days,max_day_share,methods
+an arabiensis,514,14815.2,40,8.0,"HBN,LT"
+culex pipiens complex,336,8157.76,36,7.0,"HBN,LC,LT"
+an funestus ss,248,7414.24,30,23.0,"HBN,LT"
+an squamosus,91,2091.8,13,26.0,LT
+ma uniformis,76,1654.58,14,53.0,"HBN,LT"
+an funestus sl,60,1542.06,21,22.0,"HBN,LT"
+an maculipalpis,53,2012.98,6,51.0,LT
+an coustani,50,1140.6200000000001,12,20.0,LT
+ae aegypti,49,1322.44,4,37.0,LC
+ma africanus,38,785.2,8,55.0,"HBN,LT"
+an gambiae sl,26,406.74,14,23.0,"HBN,LT"
+culex tigripes,8,158.66,4,25.0,HBN
+an ziemanni,5,110.02000000000001,2,80.0,"HBN,LT"
+an leesoni,2,43.46,2,50.0,"HBN,LT"
+an pharoensis,1,56.26,1,100.0,HBN
+coquillettidia sp,1,25.6,1,100.0,LT
+an rivulorum,1,5.12,1,100.0,LT

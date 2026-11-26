@@ -1,0 +1,32 @@
+GpuFreq=control_disabled
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 15854.92it/s]
+[transformers] [1mASTModel LOAD REPORT[0m from: MIT/ast-finetuned-audioset-10-10-0.4593
+Key                         | Status     |  | 
+----------------------------+------------+--+-
+classifier.layernorm.bias   | UNEXPECTED |  | 
+classifier.dense.weight     | UNEXPECTED |  | 
+classifier.dense.bias       | UNEXPECTED |  | 
+classifier.layernorm.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+trainable params: 305,676  device=cuda
+~/mosquito/src/train_final.py:294: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  scaler.step(opt); scaler.update(); sched.step(); step += 1; agg.append(loss.item())
+{"epoch": 0, "loss": 1.8072373880147934, "sec": 60.91740012168884, "s0": 8.336666666666666}
+{"epoch": 1, "loss": NaN, "sec": 59.26302218437195, "s0": 6.67}
+{"epoch": 2, "loss": NaN, "sec": 58.09953784942627, "s0": 5.003333333333334, "val": {"acc": 0.748, "ece": 0.05723694969216982, "nll": 0.677504301071167}}
+{"epoch": 3, "loss": 0.7355531468391419, "sec": 60.640280961990356, "s0": 3.336666666666667}
+{"epoch": 4, "loss": NaN, "sec": 60.735626459121704, "s0": 1.67}
+{"epoch": 5, "loss": NaN, "sec": 60.27426505088806, "s0": 0.0033333333333338544, "val": {"acc": 0.7783333333333333, "ece": 0.06371792076031366, "nll": 0.6230967044830322}}
+{"epoch": 6, "loss": NaN, "sec": 59.322582721710205, "s0": 0.0}
+{"epoch": 7, "loss": 0.5074085067361593, "sec": 59.71303415298462, "s0": 0.0}
+{"epoch": 8, "loss": NaN, "sec": 58.609248876571655, "s0": 0.0, "val": {"acc": 0.8086666666666666, "ece": 0.06759827778736748, "nll": 0.5781031847000122}}
+{"epoch": 9, "loss": NaN, "sec": 59.46243119239807, "s0": 0.0}
+{"epoch": 10, "loss": NaN, "sec": 61.552977085113525, "s0": 0.0}
+{"epoch": 11, "loss": NaN, "sec": 59.26624011993408, "s0": 0.0, "val": {"acc": 0.8086666666666666, "ece": 0.0694100103278955, "nll": 0.5709976553916931}}
+~/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+~/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+FINAL {"temperature": 1.471176474624379, "val": {"acc": 0.8086666666666666, "ece": 0.0694100103278955, "nll": 0.5709976553916931}, "val_ts": {"acc": 0.8086666666666666, "ece": 0.016955720042188965, "nll": 0.5222076177597046}, "test": {"acc": 0.6998934489473491, "ece": 0.155232938546829, "nll": 1.297672986984253, "BA_seen": 0.8043673026632597, "ece_seen": 0.06991411780834506, "BA_unseen": 0.23856455160636392, "ece_unseen": 0.6229874262110158, "DSG": 0.5658027510568958}, "test_ts": {"acc": 0.6998934489473491, "ece": 0.084386730583251, "nll": 1.0418801307678223, "BA_seen": 0.8043673026632597, "ece_seen": 0.010345697831568853, "BA_unseen": 0.23856455160636392, "ece_unseen": 0.5063533501886629, "DSG": 0.5658027510568958}}

@@ -1,0 +1,9 @@
+split,sound_type,8000,44100
+Test A,background,3980.0,0.0
+Test A,mosquito,4118.0,0.0
+Test B,audio,0.0,139.0
+Test B,background,2020.0,8.0
+Test B,mosquito,898.0,376.0
+Train,audio,0.0,1707.0
+Train,background,33053.0,13606.0
+Train,mosquito,2607.0,57944.0

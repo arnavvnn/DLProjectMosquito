@@ -1,0 +1,9 @@
+split,experiment,mosquito_s,other_s,n_rows,sample_rates,devices
+Test A,Tanzania / field / phone,4118.0,3980.0,1163,8000,itel A16
+Test B,UK / culture / phone,898.0,2020.0,157,8000,Alcatel
+Test B,UK / culture / telinga,376.0,148.0,41,44100,olympus
+Train,Kenya / culture / phone,2474.0,31931.0,1335,8000,Alcatel 4015X
+Train,Tanzania / cup / telinga,42065.0,5600.0,2673,44100,tascam
+Train,Thailand / cup / telinga,9306.0,7896.0,2205,44100,olympus
+Train,UK / cup / telinga,6573.0,1817.0,1183,44100,
+Train,USA / culture / phone,133.0,1122.0,538,8000,Alcatel 4009X

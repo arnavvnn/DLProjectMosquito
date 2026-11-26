@@ -1,0 +1,26 @@
+GpuFreq=control_disabled
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 10605.27it/s]
+[transformers] [1mASTModel LOAD REPORT[0m from: MIT/ast-finetuned-audioset-10-10-0.4593
+Key                         | Status     |  | 
+----------------------------+------------+--+-
+classifier.dense.weight     | UNEXPECTED |  | 
+classifier.layernorm.bias   | UNEXPECTED |  | 
+classifier.layernorm.weight | UNEXPECTED |  | 
+classifier.dense.bias       | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+trainable params: 297,217  device=cuda
+~/mosquito/src/train_final.py:294: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  scaler.step(opt); scaler.update(); sched.step(); step += 1; agg.append(loss.item())
+{"epoch": 0, "loss": 0.18780551450899413, "sec": 38.17245149612427, "s0": 8.003333333333334}
+{"epoch": 1, "loss": 0.09545570766941334, "sec": 36.59676241874695, "s0": 6.003333333333334}
+{"epoch": 2, "loss": 0.08492298334254883, "sec": 35.80490446090698, "s0": 4.003333333333333, "val": {"roc_auc": 0.9775128320147044, "pr_auc": 0.9787382048037474, "ece": 0.05730267132281364, "brier": 0.05849010245149082, "nll": 0.3777709615068325, "mean_conf_pos": 0.9866212606430054}}
+{"epoch": 3, "loss": 0.07149061050489157, "sec": 35.798771381378174, "s0": 2.003333333333334}
+{"epoch": 4, "loss": 0.06851612773539575, "sec": 38.16028952598572, "s0": 0.0033333333333338544}
+{"epoch": 5, "loss": 0.05991284305016355, "sec": 36.94991636276245, "s0": 0.0, "val": {"roc_auc": 0.9751492639956487, "pr_auc": 0.9760074333179175, "ece": 0.05314967256261648, "brier": 0.0585031814613207, "nll": 0.3574635562723152, "mean_conf_pos": 0.9840118288993835}}
+{"epoch": 6, "loss": 0.061666751662123716, "sec": 37.226770877838135, "s0": 0.0}
+{"epoch": 7, "loss": 0.0537273929232227, "sec": 36.64884400367737, "s0": 0.0}
+{"epoch": 8, "loss": 0.0574599512074686, "sec": 37.51631045341492, "s0": 0.0, "val": {"roc_auc": 0.975774336283186, "pr_auc": 0.9754754487090018, "ece": 0.0497585491848055, "brier": 0.053804488956619885, "nll": 0.3146896723169739, "mean_conf_pos": 0.9861207008361816}}
+{"epoch": 9, "loss": 0.061742856721151235, "sec": 37.511122703552246, "s0": 0.0, "val": {"roc_auc": 0.975898436401034, "pr_auc": 0.9757621081021705, "ece": 0.04927718233440562, "brier": 0.0533948105315046, "nll": 0.30945260123976664, "mean_conf_pos": 0.9855620265007019}}
+FINAL {"temperature": 2.1641594666357693, "val": {"roc_auc": 0.975898436401034, "pr_auc": 0.9757621081021705, "ece": 0.04927718233440562, "brier": 0.0533948105315046, "nll": 0.30945260123976664, "mean_conf_pos": 0.9855620265007019}, "val_ts": {"roc_auc": 0.975898436401034, "pr_auc": 0.9757621081021705, "ece": 0.06678957759602683, "brier": 0.05227505096562803, "nll": 0.20985608863838145, "mean_conf_pos": 0.964126706123352}, "testA": {"roc_auc": 0.9689049561129305, "pr_auc": 0.9642885633545379, "ece": 0.060731145614853675, "brier": 0.07083404708766305, "nll": 0.3133059806301863, "mean_conf_pos": 0.9430860877037048}, "testA_ts": {"roc_auc": 0.9689049561129305, "pr_auc": 0.9642885633545379, "ece": 0.06360837116262258, "brier": 0.06695090423789657, "nll": 0.24522325127237313, "mean_conf_pos": 0.9039878249168396}, "testB": {"roc_auc": 0.7873546695406625, "pr_auc": 0.7935840954193298, "ece": 0.2215508483372242, "brier": 0.2197062612212541, "nll": 0.9451178799008974, "mean_conf_pos": 0.36617809534072876}, "testB_ts": {"roc_auc": 0.7873546695406625, "pr_auc": 0.7935840954193298, "ece": 0.13736514318822268, "brier": 0.1803463683305453, "nll": 0.5509514199215084, "mean_conf_pos": 0.42840883135795593}, "sweep": {"-10": {"roc_auc": 0.8208875, "pr_auc": 0.841810028879745, "ece": 0.2808545783907175, "brier": 0.26744752665276744, "nll": 1.0451904869809368, "mean_conf_pos": 0.4162430465221405}, "-5": {"roc_auc": 0.9019125, "pr_auc": 0.9105051311527944, "ece": 0.15341480732429771, "brier": 0.15928908273653689, "nll": 0.6047189782018905, "mean_conf_pos": 0.6608371138572693}, "0": {"roc_auc": 0.94145, "pr_auc": 0.9385618857463487, "ece": 0.08906668431591243, "brier": 0.10305552506030793, "nll": 0.39005393667917815, "mean_conf_pos": 0.8151276111602783}, "5": {"roc_auc": 0.9571625, "pr_auc": 0.9548955143097193, "ece": 0.05908794773742557, "brier": 0.07616114269901063, "nll": 0.3066769552088226, "mean_conf_pos": 0.8995173573493958}, "10": {"roc_auc": 0.9600375, "pr_auc": 0.9596997888445385, "ece": 0.06487285434734076, "brier": 0.07567784327801692, "nll": 0.32401403328204653, "mean_conf_pos": 0.9270535111427307}, "clean": {"roc_auc": 0.96925, "pr_auc": 0.9706386060769816, "ece": 0.07115278331562876, "brier": 0.07464384901851856, "nll": 0.3199204488877331, "mean_conf_pos": 0.9421598315238953}}}

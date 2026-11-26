@@ -1,0 +1,63 @@
+# id	arguments for src/train_final.py (common args are added by worker.sh). Order = priority.
+det_h0_s0	--task det --weight none --seed 0
+det_snr_s0	--task det --weight snr --seed 0
+det_mean_s0	--task det --weight mean --seed 0
+det_shuf_s0	--task det --weight shuffled --seed 0
+det_snrsoft_s0	--task det --weight snr --alpha 0.5 --seed 0
+det_clean_s0	--task det --mix 0 --weight none --seed 0
+det_frozen_s0	--task det --frozen --weight none --seed 0
+det_h0_s1	--task det --weight none --seed 1
+det_snr_s1	--task det --weight snr --seed 1
+det_mean_s1	--task det --weight mean --seed 1
+det_shuf_s1	--task det --weight shuffled --seed 1
+det_snrsoft_s1	--task det --weight snr --alpha 0.5 --seed 1
+det_clean_s1	--task det --mix 0 --weight none --seed 1
+det_frozen_s1	--task det --frozen --weight none --seed 1
+det_h0_s2	--task det --weight none --seed 2
+det_snr_s2	--task det --weight snr --seed 2
+det_mean_s2	--task det --weight mean --seed 2
+det_shuf_s2	--task det --weight shuffled --seed 2
+det_snrsoft_s2	--task det --weight snr --alpha 0.5 --seed 2
+det_clean_s2	--task det --mix 0 --weight none --seed 2
+det_frozen_s2	--task det --frozen --weight none --seed 2
+sp_h0_s0	--task species --weight none --seed 0
+sp_snr_s0	--task species --weight snr --seed 0
+sp_snrmmd_s0	--task species --weight snr --mmd 1.0 --seed 0
+sp_frozen_s0	--task species --frozen --weight none --seed 0
+sp_h0_s1	--task species --weight none --seed 1
+sp_snr_s1	--task species --weight snr --seed 1
+sp_snrmmd_s1	--task species --weight snr --mmd 1.0 --seed 1
+sp_frozen_s1	--task species --frozen --weight none --seed 1
+sp_h0_s2	--task species --weight none --seed 2
+sp_snr_s2	--task species --weight snr --seed 2
+sp_snrmmd_s2	--task species --weight snr --mmd 1.0 --seed 2
+sp_frozen_s2	--task species --frozen --weight none --seed 2
+abl_softonly_s0	--task det --weight none --alpha 0.5 --seed 0
+abl_supconw_s0	--task det --weight snr --lam_con 0.1 --con_weight snr --seed 0
+abl_supconu_s0	--task det --weight none --lam_con 0.1 --con_weight none --seed 0
+abl_klold_s0	--task det --weight none --lam_kl 1.0 --kl_weight snr --seed 0
+abl_noisyonly_s0	--task det --weight snr --views noisy --p_clean 0.25 --seed 0
+abl_nocurr_s0	--task det --weight snr --s0_start 5 --s0_end 5 --seed 0
+abl_fullftsnr_s0	--task det --weight snr --full_ft --seed 0
+abl_fullfth0_s0	--task det --weight none --full_ft --seed 0
+abl_softonly_s1	--task det --weight none --alpha 0.5 --seed 1
+abl_supconw_s1	--task det --weight snr --lam_con 0.1 --con_weight snr --seed 1
+abl_supconu_s1	--task det --weight none --lam_con 0.1 --con_weight none --seed 1
+abl_klold_s1	--task det --weight none --lam_kl 1.0 --kl_weight snr --seed 1
+abl_noisyonly_s1	--task det --weight snr --views noisy --p_clean 0.25 --seed 1
+abl_nocurr_s1	--task det --weight snr --s0_start 5 --s0_end 5 --seed 1
+abl_fullftsnr_s1	--task det --weight snr --full_ft --seed 1
+abl_fullfth0_s1	--task det --weight none --full_ft --seed 1
+# --- follow-up runs added 21 Nov 09:55 IST (exploratory, chosen after seeing seeds 0-1). abl_klold_* now truly SNR-weighted KL (bug fixed); the earlier abl_klold_s0/s1 were unweighted KL and were renamed fu_klfixed_s0/s1 ---
+abl_klold_s0	--task det --weight none --lam_kl 1.0 --kl_weight snr --seed 0
+abl_klold_s1	--task det --weight none --lam_kl 1.0 --kl_weight snr --seed 1
+fu_klfixed_s2	--task det --weight none --lam_kl 1.0 --kl_weight none --seed 2
+fu_softonly_s0	--task det --weight none --alpha 0.5 --seed 0
+fu_softonly_s1	--task det --weight none --alpha 0.5 --seed 1
+abl_klold_s2	--task det --weight none --lam_kl 1.0 --kl_weight snr --seed 2
+det_h0_s3	--task det --weight none --seed 3
+fu_klfixed_s3	--task det --weight none --lam_kl 1.0 --kl_weight none --seed 3
+det_h0_s4	--task det --weight none --seed 4
+fu_klfixed_s4	--task det --weight none --lam_kl 1.0 --kl_weight none --seed 4
+fu_spmmd01_s0	--task species --weight snr --mmd 0.1 --seed 0
+fu_spmmd01_s1	--task species --weight snr --mmd 0.1 --seed 1

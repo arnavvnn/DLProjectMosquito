@@ -1,0 +1,66 @@
+{
+ "n_clips": 271380,
+ "hours": 60.28276958782124,
+ "sample_rates": {
+  "8000": 269620,
+  "44100": 1749,
+  "48000": 11
+ },
+ "split_counts": {
+  "Training": 213647,
+  "Validation": 30516,
+  "Test": 27217
+ },
+ "test_partition_counts": {
+  "seen": 23015,
+  "unseen": 4202
+ },
+ "unseen_test_clips_per_species": {
+  "Ae. aegypti": 192,
+  "Ae. albopictus": 419,
+  "Cx. quinquefasciatus": 672,
+  "An. gambiae": 818,
+  "An. arabiensis": 1820,
+  "An. dirus": 40,
+  "Cx. pipiens": 68,
+  "An. minimus": 99,
+  "An. stephensi": 74
+ },
+ "duration_by_domain_s": {
+  "1": {
+   "mean": 7.81,
+   "50%": 2.87,
+   "min": 0.04,
+   "max": 117.76
+  },
+  "2": {
+   "mean": 2.56,
+   "50%": 2.0,
+   "min": 0.44,
+   "max": 34.64
+  },
+  "3": {
+   "mean": 10.94,
+   "50%": 2.0,
+   "min": 2.0,
+   "max": 40.4
+  },
+  "4": {
+   "mean": 49.0,
+   "50%": 55.13,
+   "min": 0.2,
+   "max": 293.89
+  },
+  "5": {
+   "mean": 0.62,
+   "50%": 0.62,
+   "min": 0.62,
+   "max": 0.62
+  }
+ },
+ "training_share_D5": 0.9938777516183237,
+ "domain_decodability_from_mean_spectrum": {
+  "acc": 0.8973333333333333,
+  "chance": 0.2
+ }
+}

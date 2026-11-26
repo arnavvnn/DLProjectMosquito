@@ -1,0 +1,7 @@
+split,label,win_stride032,win_nonoverlap
+Test A,0,12382.0,2068.0
+Test A,1,7098.0,1714.0
+Test B,0,6250.0,1082.0
+Test B,1,3496.0,614.0
+Train,0,137989.0,24171.0
+Train,1,162388.0,29043.0
