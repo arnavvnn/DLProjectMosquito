@@ -32,8 +32,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from train_final import Views, EvalSet, weighted_ce, kl_consistency, det_report, fit_temperature, logits, SWEEP_SNRS
 from train_lora import ASTClassifier, humbug_tables, worker_init
 
-ARMS = ["sup30", "oracle", "selftrain", "fixmatch", "flexmatch", "snrmatch", "klmatch", "fixkl", "meanteacher"]
-SSL_ARMS = ("fixmatch", "flexmatch", "snrmatch", "klmatch", "fixkl", "meanteacher")
+ARMS = ["sup30", "oracle", "selftrain", "fixmatch", "flexmatch", "snrmatch", "klmatch", "fixkl", "meanteacher",
+        "hardkl", "routed", "featkl"]
+SSL_ARMS = ("fixmatch", "flexmatch", "snrmatch", "klmatch", "fixkl", "meanteacher", "hardkl", "routed", "featkl")
+# Built on the 27 Nov findings (clean-view targets stay correct at low SNR; down-weighting noisy views hurts;
+# hard labels win at -10 dB, soft KL on the unseen domain):
+# hardkl: KL with the SNR weighting REVERSED (noisiest views weighted most), weights renormalised to mean 1 per batch.
+# routed: hard FixMatch-style loss on views below --route_snr dB, soft KL on the rest.
+# featkl: KL plus cosine consistency between clean and noisy pooled AST embeddings (weight --lam_f).
 # fixkl: FixMatch hard pseudo-label loss on confident clips + KL consistency on all clips.
 # meanteacher: KL consistency with the clean-view target from an EMA teacher (student is evaluated).
 # --frac 1.0 with an SSL arm: every training window is labelled AND also used (labels ignored) as the unlabelled pool.
@@ -131,6 +137,8 @@ def main():
     ap.add_argument("--mu", type=int, default=2, help="unlabelled clips per labelled clip in a step")
     ap.add_argument("--lam_u", type=float, default=1.0)
     ap.add_argument("--ema", type=float, default=0.999, help="mean-teacher EMA decay")
+    ap.add_argument("--route_snr", type=float, default=0.0, help="routed: views below this SNR get the hard loss")
+    ap.add_argument("--lam_f", type=float, default=1.0, help="featkl: weight of the embedding cosine term")
     ap.add_argument("--tau", type=float, default=0.90, help="FixMatch threshold / FlexMatch base threshold")
     ap.add_argument("--a", type=float, default=0.4); ap.add_argument("--s0_start", type=float, default=10.0)
     ap.add_argument("--s0_end", type=float, default=0.0)
@@ -260,8 +268,8 @@ def main():
                         u1, u2, _, su, _, idx = next(it_u)
                         u1, u2, su, idx = u1.to(dev), u2.to(dev), su.to(dev).float(), idx.to(dev)
                         with torch.no_grad():
-                            zw = (ema if ema is not None else model)(u1)[0].float()   # weak (clean) view -> target
-                        z, _, _ = model(torch.cat([x1, x2, u2])); z = z.float()
+                            ow = (ema if ema is not None else model)(u1); zw = ow[0].float(); ew = ow[2].float()   # clean view -> target
+                        z, _, emb = model(torch.cat([x1, x2, u2])); z = z.float()
                         B = len(y); zl, zs = z[: 2 * B], z[2 * B:]
                         yy = torch.cat([y, y]); loss = weighted_ce(zl, yy, torch.ones(2 * B, device=dev), 0.0, True, 1)
                         pw = torch.sigmoid(zw.squeeze(-1)); conf = torch.maximum(pw, 1 - pw); pl = (pw > 0.5).float()
@@ -279,10 +287,22 @@ def main():
                                 lu = (F.binary_cross_entropy_with_logits(zs.squeeze(-1).float(), pl, reduction="none") * mask).mean()
                             if a.arm == "fixkl":
                                 lu = lu + kl_consistency(zw, zs, True).mean()
+                        elif a.arm == "routed":
+                            hard = (su < a.route_snr).float()
+                            mask = torch.where(hard > 0, (conf >= a.tau).float(), torch.ones_like(hard))
+                            with torch.autocast(device_type=dev.type, enabled=False):
+                                bce = F.binary_cross_entropy_with_logits(zs.squeeze(-1).float(), pl, reduction="none")
+                            lu = (mask * torch.where(hard > 0, bce, kl_consistency(zw, zs, True))).mean()
                         else:
                             w = torch.sigmoid(a.a * (su - s0)); w = torch.where(torch.isinf(su), torch.ones_like(w), w)
-                            mask = w if a.arm == "snrmatch" else torch.ones_like(w)
+                            if a.arm == "hardkl":
+                                w = torch.sigmoid(-a.a * (su - s0)); w = torch.where(torch.isinf(su), torch.zeros_like(w), w)
+                                w = w / w.mean().clamp_min(1e-6)
+                            mask = w if a.arm in ("snrmatch", "hardkl") else torch.ones_like(w)
                             lu = (mask * kl_consistency(zw, zs, True)).mean()
+                            if a.arm == "featkl":
+                                es = emb[2 * B:].float()
+                                lu = lu + a.lam_f * (1 - F.cosine_similarity(es, ew.detach(), dim=-1)).mean()
                         loss = loss + a.lam_u * lu
                         diag.add(su.cpu().numpy(), y_unl[idx].cpu().numpy(), pl.cpu().numpy().astype(int),
                                  mask.detach().float().cpu().numpy(), zs.detach().squeeze(-1).cpu().numpy())

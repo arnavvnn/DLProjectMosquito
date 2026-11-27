@@ -14,10 +14,16 @@ ms = lambda v: f"{v[0]:.3f}" if len(v) == 1 else ms_(v)
 ARMS = [("sup30", "Supervised, 30% labels"), ("klmatch", "KL consistency, 30% labels"), ("fixmatch", "FixMatch, 30% labels"),
         ("oracle", "Supervised, 100% labels"), ("klmatch100", "KL consistency, 100% labels"), ("fixmatch100", "FixMatch, 100% labels"),
         ("oracle2x", "Supervised, 100% labels, 2× steps (equal compute)"),
-        ("fixkl", "FixMatch + KL, 30% labels"), ("meanteacher", "Mean-teacher KL, 30% labels")]
+        ("fixkl", "FixMatch + KL, 30% labels"), ("meanteacher", "Mean-teacher KL, 30% labels"),
+        ("snrmatch", "SNR-weighted KL (noisy views down-weighted), 30%"), ("hardkl", "Hard-view KL (noisy views up-weighted), 30%"),
+        ("routed", "SNR-routed: hard labels below 0 dB, KL above, 30%"), ("featkl", "KL + embedding consistency, 30%"),
+        ("sup10", "Supervised, 10% labels"), ("kl10", "KL consistency, 10% labels"),
+        ("sup5", "Supervised, 5% labels"), ("kl5", "KL consistency, 5% labels")]
 NAME = dict(ARMS)
 SH = {"sup30": "sup 30%", "klmatch": "KL 30%", "fixmatch": "FixMatch 30%", "oracle": "sup 100%", "klmatch100": "KL 100%",
-      "fixmatch100": "FixMatch 100%", "oracle2x": "sup 100% 2× steps", "fixkl": "FixMatch+KL 30%", "meanteacher": "mean-teacher 30%"}
+      "fixmatch100": "FixMatch 100%", "oracle2x": "sup 100% 2× steps", "fixkl": "FixMatch+KL 30%", "meanteacher": "mean-teacher 30%",
+      "snrmatch": "SNR-KL 30%", "hardkl": "hard-view KL 30%", "routed": "routed 30%", "featkl": "KL+emb 30%",
+      "sup10": "sup 10%", "kl10": "KL 10%", "sup5": "sup 5%", "kl5": "KL 5%"}
 CMP = [  # (a, b, what it answers)
     ("klmatch100", "oracle", "Does the KL term still help when every clip is labelled?"),
     ("klmatch100", "klmatch", "With KL, are the other 70% of labels worth anything?"),
@@ -28,6 +34,14 @@ CMP = [  # (a, b, what it answers)
     ("fixkl", "klmatch", "Does adding hard pseudo-labels to KL help?"),
     ("fixkl", "fixmatch", "Does adding KL to FixMatch help?"),
     ("meanteacher", "klmatch", "Does an EMA teacher beat the self-target?"),
+    ("hardkl", "klmatch", "Does up-weighting the noisiest views beat plain KL?"),
+    ("hardkl", "snrmatch", "Up-weighting vs down-weighting noisy views"),
+    ("routed", "klmatch", "Does routing hard labels to low-SNR views beat plain KL?"),
+    ("featkl", "klmatch", "Does embedding-level consistency add to KL?"),
+    ("kl10", "sup10", "Does KL help with 10% labels?"),
+    ("kl10", "oracle", "KL with 10% labels vs supervised 100%"),
+    ("kl5", "sup5", "Does KL help with 5% labels?"),
+    ("kl5", "oracle", "KL with 5% labels vs supervised 100%"),
 ]
 
 
@@ -73,7 +87,13 @@ def main():
         if key not in C: return
         b = C[key]; n = len(b["seeds"])
         clear = abs(b["delta"]) >= 0.02 or n > 1          # one seed: a CI excluding 0 is not enough below seed noise
+        sd = np.array(b["seed_diffs"]); agree = max((sd > 0).mean(), (sd < 0).mean())
         t = (txt_pos if b["lo"] > 0 else txt_neg if b["hi"] < 0 else txt_ns) if clear else txt_ns + ", below single-seed noise"
+        if clear and n > 1 and (b["lo"] > 0 or b["hi"] < 0) and agree < 0.99 and (sd > 0).sum() != (sd < 0).sum() and \
+                np.sign(b["delta"]) != np.sign(np.median(sd)):
+            t = txt_ns + ", seeds disagree"
+        elif clear and n > 1 and (b["lo"] > 0 or b["hi"] < 0) and ((sd > 0).sum() if b["delta"] > 0 else (sd < 0).sum()) < n - 1:
+            t = txt_ns + f", only {int((sd > 0).sum() if b['delta'] > 0 else (sd < 0).sum())}/{n} seeds agree"
         T.append(f"{t} ({fmt_b(b)}, {n} seed{'s' if n > 1 else ''}{'; direction only' if n == 1 else ''}).")
     say("klmatch100-oracle", "KL consistency also helps when every clip is labelled, so its gain is not a substitute for labels: it stacks with them",
         "With every clip labelled, adding KL makes Test B worse", "With every clip labelled, adding KL makes no significant difference")
@@ -87,15 +107,31 @@ def main():
     say("fixkl-klmatch", "Adding hard pseudo-labels to KL helps", "Adding hard pseudo-labels to KL hurts", "Adding hard pseudo-labels to KL makes no significant difference")
     say("meanteacher-klmatch", "An EMA teacher beats the self-target", "An EMA teacher is worse than the self-target",
         "An EMA teacher makes no significant difference vs the self-target")
+    say("hardkl-klmatch", "Up-weighting the noisiest views beats plain KL", "Up-weighting the noisiest views is worse than plain KL",
+        "Up-weighting the noisiest views makes no significant difference vs plain KL")
+    say("hardkl-snrmatch", "Up-weighting noisy views beats down-weighting them", "Down-weighting noisy views beats up-weighting them",
+        "Up- and down-weighting noisy views are not significantly different")
+    say("routed-klmatch", "Routing hard labels to low-SNR views beats plain KL", "Routing hard labels to low-SNR views is worse than plain KL",
+        "Routing hard labels to low-SNR views makes no significant difference vs plain KL")
+    say("featkl-klmatch", "Embedding-level consistency adds to KL", "Embedding-level consistency hurts KL",
+        "Embedding-level consistency makes no significant difference vs KL")
+    say("kl10-sup10", "With 10% labels, KL beats supervised", "With 10% labels, KL is worse than supervised", "With 10% labels, KL and supervised are not significantly different")
+    say("kl10-oracle", "KL with 10% labels beats supervised with 100% labels", "Supervised 100% beats KL with 10% labels",
+        "KL with 10% labels is not significantly different from supervised 100%")
+    say("kl5-sup5", "With 5% labels, KL beats supervised", "With 5% labels, KL is worse than supervised", "With 5% labels, KL and supervised are not significantly different")
+    say("kl5-oracle", "KL with 5% labels beats supervised with 100% labels", "Supervised 100% beats KL with 5% labels",
+        "KL with 5% labels is not significantly different from supervised 100%")
     if T:
         L.append("### F.3 What this shows\n"); L += [f"{i}. {t}" for i, t in enumerate(T, 1)]; L.append("")
 
     # ---- figure
     arms = [x for x, _ in ARMS if x in R]
     if arms:
-        fig, ax = plt.subplots(1, 2, figsize=(13, 4.2))
+        fig, ax = plt.subplots(2, 1, figsize=(13, 8))
         col = {"sup30": "#7f8c8d", "klmatch": "#2980b9", "fixmatch": "#e67e22", "oracle": "#2c3e50", "klmatch100": "#1a5276",
-               "fixmatch100": "#a04000", "oracle2x": "#566573", "fixkl": "#7d3c98", "meanteacher": "#117a65"}
+               "fixmatch100": "#a04000", "oracle2x": "#566573", "fixkl": "#7d3c98", "meanteacher": "#117a65",
+               "snrmatch": "#c0392b", "hardkl": "#1f618d", "routed": "#b9770e", "featkl": "#148f77",
+               "sup10": "#aab7b8", "kl10": "#5dade2", "sup5": "#ccd1d1", "kl5": "#85c1e9"}
         for i, (vals, ttl) in enumerate([(lambda x: g(x, "testB", "pr_auc"), "Test B PR-AUC (unseen domain)"), (sw, "PR-AUC at −10 dB (sweep)")]):
             for j, x in enumerate(arms):
                 v = vals(x); ax[i].bar(j, np.mean(v), yerr=np.std(v) if len(v) > 1 else 0, color=col[x], capsize=3)

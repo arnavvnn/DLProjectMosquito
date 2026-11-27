@@ -1,5 +1,17 @@
 # Follow-up to the tracks (27 Nov): fair 2x3 grid {30%,100% labels} x {CE, +KL, +FixMatch}, an equal-compute
 # supervised control (2x steps), and two further SSL variants at 30% labels. Ordered by priority, seed 0 first.
+# 27 Nov 15:00: added hard-view KL, SNR-routed hybrid, feature-level KL and a label-efficiency curve (10%, 5%), first in priority.
+ssl_hardkl_s0	src/train_ssl.py --arm hardkl --seed 0
+ssl_kl10_s0	src/train_ssl.py --arm klmatch --frac 0.10 --seed 0
+ssl_sup10_s0	src/train_ssl.py --arm sup30 --frac 0.10 --seed 0
+ssl_routed_s0	src/train_ssl.py --arm routed --seed 0
+ssl_featkl_s0	src/train_ssl.py --arm featkl --seed 0
+ssl_kl5_s0	src/train_ssl.py --arm klmatch --frac 0.05 --seed 0
+ssl_sup5_s0	src/train_ssl.py --arm sup30 --frac 0.05 --seed 0
+ssl_hardkl_s1	src/train_ssl.py --arm hardkl --seed 1
+ssl_kl10_s1	src/train_ssl.py --arm klmatch --frac 0.10 --seed 1
+ssl_hardkl_s2	src/train_ssl.py --arm hardkl --seed 2
+ssl_kl10_s2	src/train_ssl.py --arm klmatch --frac 0.10 --seed 2
 ssl_klmatch100_s0	src/train_ssl.py --arm klmatch --frac 1.0 --seed 0
 ssl_fixmatch100_s0	src/train_ssl.py --arm fixmatch --frac 1.0 --seed 0
 ssl_oracle2x_s0	src/train_ssl.py --arm oracle --steps_per_epoch 1200 --seed 0
@@ -15,3 +27,13 @@ ssl_fixkl_s1	src/train_ssl.py --arm fixkl --seed 1
 ssl_fixkl_s2	src/train_ssl.py --arm fixkl --seed 2
 ssl_meanteacher_s1	src/train_ssl.py --arm meanteacher --seed 1
 ssl_meanteacher_s2	src/train_ssl.py --arm meanteacher --seed 2
+ssl_sup10_s1	src/train_ssl.py --arm sup30 --frac 0.10 --seed 1
+ssl_routed_s1	src/train_ssl.py --arm routed --seed 1
+ssl_featkl_s1	src/train_ssl.py --arm featkl --seed 1
+ssl_kl5_s1	src/train_ssl.py --arm klmatch --frac 0.05 --seed 1
+ssl_sup5_s1	src/train_ssl.py --arm sup30 --frac 0.05 --seed 1
+ssl_sup10_s2	src/train_ssl.py --arm sup30 --frac 0.10 --seed 2
+ssl_routed_s2	src/train_ssl.py --arm routed --seed 2
+ssl_featkl_s2	src/train_ssl.py --arm featkl --seed 2
+ssl_kl5_s2	src/train_ssl.py --arm klmatch --frac 0.05 --seed 2
+ssl_sup5_s2	src/train_ssl.py --arm sup30 --frac 0.05 --seed 2
