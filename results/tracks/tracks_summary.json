@@ -31,6 +31,9 @@
   "oracle2x": [
    0
   ],
+  "meanteacher": [
+   0
+  ],
   "snrmatch": [
    0,
    1,
