@@ -1,0 +1,27 @@
+# Track 1 (SSL, 30% labels) + Track 2 (noise VAE). Column 2 starts with the script to run.
+# Launch:  RUNS=hpc/tracks_runs.tsv EST_MIN=60 bash hpc/run_all.sh   (noise_vae and sup30 first; dependants wait for them)
+noise_vae	src/noise_vae.py --seed 0
+ssl_sup30_s0	src/train_ssl.py --arm sup30 --seed 0
+ssl_oracle_s0	src/train_ssl.py --arm oracle --seed 0
+vae_cond_s0	src/train_vae_classifier.py --seed 0 --wait_dep_min 240
+ssl_klmatch_s0	src/train_ssl.py --arm klmatch --seed 0
+ssl_fixmatch_s0	src/train_ssl.py --arm fixmatch --seed 0
+ssl_snrmatch_s0	src/train_ssl.py --arm snrmatch --seed 0
+ssl_flexmatch_s0	src/train_ssl.py --arm flexmatch --seed 0
+ssl_selftrain_s0	src/train_ssl.py --arm selftrain --seed 0 --wait_dep_min 240
+ssl_sup30_s1	src/train_ssl.py --arm sup30 --seed 1
+ssl_oracle_s1	src/train_ssl.py --arm oracle --seed 1
+vae_cond_s1	src/train_vae_classifier.py --seed 1 --wait_dep_min 240
+ssl_klmatch_s1	src/train_ssl.py --arm klmatch --seed 1
+ssl_fixmatch_s1	src/train_ssl.py --arm fixmatch --seed 1
+ssl_snrmatch_s1	src/train_ssl.py --arm snrmatch --seed 1
+ssl_flexmatch_s1	src/train_ssl.py --arm flexmatch --seed 1
+ssl_selftrain_s1	src/train_ssl.py --arm selftrain --seed 1 --wait_dep_min 240
+ssl_sup30_s2	src/train_ssl.py --arm sup30 --seed 2
+ssl_oracle_s2	src/train_ssl.py --arm oracle --seed 2
+vae_cond_s2	src/train_vae_classifier.py --seed 2 --wait_dep_min 240
+ssl_klmatch_s2	src/train_ssl.py --arm klmatch --seed 2
+ssl_fixmatch_s2	src/train_ssl.py --arm fixmatch --seed 2
+ssl_snrmatch_s2	src/train_ssl.py --arm snrmatch --seed 2
+ssl_flexmatch_s2	src/train_ssl.py --arm flexmatch --seed 2
+ssl_selftrain_s2	src/train_ssl.py --arm selftrain --seed 2 --wait_dep_min 240

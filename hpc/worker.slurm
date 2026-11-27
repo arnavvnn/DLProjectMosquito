@@ -15,6 +15,7 @@
 set -uo pipefail
 source hpc/common.sh; source "$VENV/bin/activate"; export HF_HUB_OFFLINE=1
 mkdir -p results/runs results/claims
+RUNS=${RUNS:-hpc/runs.tsv}    # queue file; hpc/tracks_runs.tsv = SSL + VAE tracks
 fails_in_a_row=0
 EST_MIN=${EST_MIN:-150}          # minutes one run may need; updated from the smoke test
 COMMON_DET="--epochs 10 --steps_per_epoch 600 --bs 16 --workers 7"
@@ -38,12 +39,15 @@ while true; do
     owner=$(cat "$c/owner" 2>/dev/null || echo none)
     if [[ "$owner" == "$SLURM_JOB_ID" ]] || ! squeue -h -j "$owner" 2>/dev/null | grep -q .; then
       echo "$SLURM_JOB_ID" > "$c/owner"; picked="$id"; picked_args="$args"; break; fi
-  done < hpc/runs.tsv
+  done < "$RUNS"
   [[ -z "$picked" ]] && { echo "queue empty, exiting"; break; }
   left=$(mins_left); if (( left < EST_MIN )); then echo "only $left min left, releasing $picked"; rm -rf "results/claims/$picked"; break; fi
   [[ "$picked_args" == *"--task species"* ]] && common="$COMMON_SP" || common="$COMMON_DET"
+  script=src/train_final.py
+  if [[ "$picked_args" == src/*.py* ]]; then script=${picked_args%% *}; picked_args=${picked_args#"$script"}; fi
+  [[ "$script" == src/noise_vae.py ]] && common="--workers 7"
   echo "=== $(date '+%F %T') START $picked ($left min left): $picked_args"
-  srun python src/train_final.py $picked_args $common --out "results/runs/$picked" >> "results/runs/$picked.log" 2>&1
+  srun python "$script" $picked_args $common --out "results/runs/$picked" >> "results/runs/$picked.log" 2>&1
   rc=$?
   echo "=== $(date '+%F %T') END $picked rc=$rc $(tail -c 300 results/runs/$picked.log | tr '\n' ' ' | cut -c1-200)"
   if [[ $rc -ne 0 && ! -f "results/runs/$picked/final.json" ]]; then
