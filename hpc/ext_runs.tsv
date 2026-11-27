@@ -1,0 +1,17 @@
+# Follow-up to the tracks (27 Nov): fair 2x3 grid {30%,100% labels} x {CE, +KL, +FixMatch}, an equal-compute
+# supervised control (2x steps), and two further SSL variants at 30% labels. Ordered by priority, seed 0 first.
+ssl_klmatch100_s0	src/train_ssl.py --arm klmatch --frac 1.0 --seed 0
+ssl_fixmatch100_s0	src/train_ssl.py --arm fixmatch --frac 1.0 --seed 0
+ssl_oracle2x_s0	src/train_ssl.py --arm oracle --steps_per_epoch 1200 --seed 0
+ssl_fixkl_s0	src/train_ssl.py --arm fixkl --seed 0
+ssl_meanteacher_s0	src/train_ssl.py --arm meanteacher --seed 0
+ssl_klmatch100_s1	src/train_ssl.py --arm klmatch --frac 1.0 --seed 1
+ssl_klmatch100_s2	src/train_ssl.py --arm klmatch --frac 1.0 --seed 2
+ssl_fixmatch100_s1	src/train_ssl.py --arm fixmatch --frac 1.0 --seed 1
+ssl_fixmatch100_s2	src/train_ssl.py --arm fixmatch --frac 1.0 --seed 2
+ssl_oracle2x_s1	src/train_ssl.py --arm oracle --steps_per_epoch 1200 --seed 1
+ssl_oracle2x_s2	src/train_ssl.py --arm oracle --steps_per_epoch 1200 --seed 2
+ssl_fixkl_s1	src/train_ssl.py --arm fixkl --seed 1
+ssl_fixkl_s2	src/train_ssl.py --arm fixkl --seed 2
+ssl_meanteacher_s1	src/train_ssl.py --arm meanteacher --seed 1
+ssl_meanteacher_s2	src/train_ssl.py --arm meanteacher --seed 2

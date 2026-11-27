@@ -46,6 +46,7 @@ while true; do
   script=src/train_final.py
   if [[ "$picked_args" == src/*.py* ]]; then script=${picked_args%% *}; picked_args=${picked_args#"$script"}; fi
   [[ "$script" == src/noise_vae.py ]] && common="--workers 7"
+  [[ "$picked_args" == *"--steps_per_epoch"* ]] && common=${common/--steps_per_epoch 600/}   # run sets its own step count
   echo "=== $(date '+%F %T') START $picked ($left min left): $picked_args"
   srun python "$script" $picked_args $common --out "results/runs/$picked" >> "results/runs/$picked.log" 2>&1
   rc=$?

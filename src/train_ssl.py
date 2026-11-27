@@ -24,7 +24,7 @@ of the strong view, using the (hidden) true labels of the unlabelled pool.
 Writes <out>/final.json and <out>/preds_*.npz (z, y, id) in the format of train_final.py.
 Resumes from <out>/ckpt.pt after preemption.
 """
-import argparse, json, os, sys, time
+import argparse, copy, json, os, sys, time
 import numpy as np, pandas as pd, torch, torch.nn.functional as F
 from torch.utils.data import DataLoader, RandomSampler
 
@@ -32,8 +32,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from train_final import Views, EvalSet, weighted_ce, kl_consistency, det_report, fit_temperature, logits, SWEEP_SNRS
 from train_lora import ASTClassifier, humbug_tables, worker_init
 
-ARMS = ["sup30", "oracle", "selftrain", "fixmatch", "flexmatch", "snrmatch", "klmatch"]
-SSL_ARMS = ("fixmatch", "flexmatch", "snrmatch", "klmatch")
+ARMS = ["sup30", "oracle", "selftrain", "fixmatch", "flexmatch", "snrmatch", "klmatch", "fixkl", "meanteacher"]
+SSL_ARMS = ("fixmatch", "flexmatch", "snrmatch", "klmatch", "fixkl", "meanteacher")
+# fixkl: FixMatch hard pseudo-label loss on confident clips + KL consistency on all clips.
+# meanteacher: KL consistency with the clean-view target from an EMA teacher (student is evaluated).
+# --frac 1.0 with an SSL arm: every training window is labelled AND also used (labels ignored) as the unlabelled pool.
 BIN_EDGES = [-5, 0, 5, 10]                      # strong-view SNR bins: <-5, -5..0, 0..5, 5..10, >=10 dB
 BIN_NAMES = ["-10..-5", "-5..0", "0..5", "5..10", "10..20"]
 
@@ -127,6 +130,7 @@ def main():
     ap.add_argument("--frac", type=float, default=0.30, help="labelled fraction of training recordings")
     ap.add_argument("--mu", type=int, default=2, help="unlabelled clips per labelled clip in a step")
     ap.add_argument("--lam_u", type=float, default=1.0)
+    ap.add_argument("--ema", type=float, default=0.999, help="mean-teacher EMA decay")
     ap.add_argument("--tau", type=float, default=0.90, help="FixMatch threshold / FlexMatch base threshold")
     ap.add_argument("--a", type=float, default=0.4); ap.add_argument("--s0_start", type=float, default=10.0)
     ap.add_argument("--s0_end", type=float, default=0.0)
@@ -157,7 +161,10 @@ def main():
         trn = trn.sample(min(len(trn), a.limit), random_state=0)
         tests = {k: v.groupby("label").head(max(2, a.limit // 8)) for k, v in tests.items()}
         a.sweep_n = min(a.sweep_n, max(2, a.limit // 8))
-    lab, unl = (trn, trn.iloc[:0]) if a.arm == "oracle" else split_labelled(trn, a.frac, a.seed)
+    if a.arm == "oracle" or a.frac >= 1.0:
+        lab, unl = trn, (trn.copy() if a.arm in SSL_ARMS else trn.iloc[:0])
+    else:
+        lab, unl = split_labelled(trn, a.frac, a.seed)
     if a.arm == "sup30": unl = unl.iloc[:0]
     info = {"labelled_windows": len(lab), "labelled_recordings": int(lab.id.nunique()), "labelled_pos": int(lab.label.sum()),
             "unlabelled_windows": len(unl), "unlabelled_recordings": int(unl.id.nunique()),
@@ -224,11 +231,20 @@ def main():
         total = a.epochs * a.steps_per_epoch
         opt, sched = make_opt(params, a.lr, total)
         mem = torch.full((max(len(unl), 1),), -1, dtype=torch.long, device=dev)     # FlexMatch: last confident class per sample
+        ema, ema_pairs = None, []
+        if a.arm == "meanteacher":
+            ema = copy.deepcopy(model).eval()
+            for p_ in ema.parameters(): p_.requires_grad_(False)
+            en = dict(ema.named_parameters())
+            ema_pairs = [(n, en[n], p_) for n, p_ in model.named_parameters() if p_.requires_grad]
         ep0, step, log = 0, 0, []
         if os.path.exists(ck):
             c = torch.load(ck, map_location=dev, weights_only=False)
             model.load_state_dict(c["model"], strict=False); opt.load_state_dict(c["opt"]); sched.load_state_dict(c["sched"])
             scaler.load_state_dict(c["scaler"]); ep0, step, log = c["epoch"] + 1, c["step"], c["log"]; mem = c["mem"].to(dev)
+            if ema is not None and "ema" in c:
+                with torch.no_grad():
+                    for n, pe, _ in ema_pairs: pe.copy_(c["ema"][n].to(dev))
             torch.set_rng_state(c["rng"].cpu()); np.random.set_state(c["np_rng"]); print(f"resumed from epoch {ep0}", flush=True)
         y_unl = torch.tensor(unl.label.values if len(unl) else [0], device=dev)
         for ep in range(ep0, a.epochs):
@@ -244,13 +260,13 @@ def main():
                         u1, u2, _, su, _, idx = next(it_u)
                         u1, u2, su, idx = u1.to(dev), u2.to(dev), su.to(dev).float(), idx.to(dev)
                         with torch.no_grad():
-                            zw = model(u1)[0].float()                         # weak (clean) view -> pseudo-label
+                            zw = (ema if ema is not None else model)(u1)[0].float()   # weak (clean) view -> target
                         z, _, _ = model(torch.cat([x1, x2, u2])); z = z.float()
                         B = len(y); zl, zs = z[: 2 * B], z[2 * B:]
                         yy = torch.cat([y, y]); loss = weighted_ce(zl, yy, torch.ones(2 * B, device=dev), 0.0, True, 1)
                         pw = torch.sigmoid(zw.squeeze(-1)); conf = torch.maximum(pw, 1 - pw); pl = (pw > 0.5).float()
-                        if a.arm in ("fixmatch", "flexmatch"):
-                            if a.arm == "fixmatch":
+                        if a.arm in ("fixmatch", "flexmatch", "fixkl"):
+                            if a.arm in ("fixmatch", "fixkl"):
                                 mask = (conf >= a.tau).float()
                             else:
                                 cnt = torch.stack([(mem == c_).sum() for c_ in (0, 1)]).float()
@@ -261,6 +277,8 @@ def main():
                                 if sel.any(): mem[idx[sel]] = pl[sel].long()
                             with torch.autocast(device_type=dev.type, enabled=False):
                                 lu = (F.binary_cross_entropy_with_logits(zs.squeeze(-1).float(), pl, reduction="none") * mask).mean()
+                            if a.arm == "fixkl":
+                                lu = lu + kl_consistency(zw, zs, True).mean()
                         else:
                             w = torch.sigmoid(a.a * (su - s0)); w = torch.where(torch.isinf(su), torch.ones_like(w), w)
                             mask = w if a.arm == "snrmatch" else torch.ones_like(w)
@@ -271,6 +289,10 @@ def main():
                 opt.zero_grad(set_to_none=True)
                 scaler.scale(loss).backward(); scaler.unscale_(opt); torch.nn.utils.clip_grad_norm_(params, 1.0)
                 scaler.step(opt); scaler.update(); sched.step(); step += 1; agg.append(loss.item()); aggu.append(float(lu))
+                if ema is not None:
+                    d_ = min(a.ema, (1 + step) / (10 + step))
+                    with torch.no_grad():
+                        for _, pe, pm in ema_pairs: pe.mul_(d_).add_(pm.detach(), alpha=1 - d_)
             res = {"epoch": ep, "loss": float(np.nanmean(agg)), "loss_u": float(np.nanmean(aggu)), "nan_steps": int(np.isnan(agg).sum()),
                    "sec": time.time() - t0, "s0": s0}
             if use_u: res["pseudo"] = diag.report()
@@ -278,7 +300,8 @@ def main():
                 res["flex_class_counts"] = [int((mem == c_).sum()) for c_ in (0, 1)]; res["flex_unused"] = int((mem == -1).sum())
             if ep == a.epochs - 1 or ep % 3 == 2: val_check(res)
             print(json.dumps(res), flush=True); log.append(res)
-            save_ck(opt=opt.state_dict(), sched=sched.state_dict(), scaler=scaler.state_dict(), epoch=ep, step=step, log=log, mem=mem.cpu())
+            save_ck(opt=opt.state_dict(), sched=sched.state_dict(), scaler=scaler.state_dict(), epoch=ep, step=step, log=log, mem=mem.cpu(),
+                    ema={n: pe.detach().cpu() for n, pe, _ in ema_pairs})
         out["log"] = log
 
     out = final_eval(model, a, tests, teA, bg_eval, dev, out)
