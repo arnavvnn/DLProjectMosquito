@@ -44,6 +44,9 @@
   "fixmatch100": [
    0
   ],
+  "fixkl": [
+   0
+  ],
   "vae_cond": [
    0,
    1,
