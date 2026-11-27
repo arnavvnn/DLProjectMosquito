@@ -1,4 +1,3 @@
-"""Short PDF of the viva findings: python3 src/make_short_pdf.py <repo root> results/VIVA_FINDINGS_SHORT.pdf (macOS Arial fonts)."""
 import sys
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors

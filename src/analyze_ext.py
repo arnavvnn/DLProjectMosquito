@@ -94,6 +94,9 @@ def main():
             t = txt_ns + ", seeds disagree"
         elif clear and n > 1 and (b["lo"] > 0 or b["hi"] < 0) and ((sd > 0).sum() if b["delta"] > 0 else (sd < 0).sum()) < n - 1:
             t = txt_ns + f", only {int((sd > 0).sum() if b['delta'] > 0 else (sd < 0).sum())}/{n} seeds agree"
+        k = int((sd > 0).sum() if b["delta"] > 0 else (sd < 0).sum())
+        if clear and n > 1 and (b["lo"] > 0 or b["hi"] < 0) and "seeds" not in t and k < n:
+            t += f" in {k} of {n} seeds (pooled CI excludes 0; treat as suggestive)"
         T.append(f"{t} ({fmt_b(b)}, {n} seed{'s' if n > 1 else ''}{'; direction only' if n == 1 else ''}).")
     say("klmatch100-oracle", "KL consistency also helps when every clip is labelled, so its gain is not a substitute for labels: it stacks with them",
         "With every clip labelled, adding KL makes Test B worse", "With every clip labelled, adding KL makes no significant difference")
