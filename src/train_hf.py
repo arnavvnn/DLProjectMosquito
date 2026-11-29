@@ -40,6 +40,24 @@ from train_final import EvalSet, kl_consistency, det_report, sp_report, fit_temp
 from train_ssl import split_labelled
 
 
+def smooth_tile_crop(y, crop_n, target_n, train=True):
+    """Crop any audio clip to exactly crop_n samples (destroying the 0.62s D5 duration shortcut)
+    and smooth-tile to target_n samples with a 20 ms cosine cross-fade."""
+    if len(y) > crop_n:
+        s = np.random.randint(0, len(y) - crop_n + 1) if train else (len(y) - crop_n) // 2
+        y = y[s : s + crop_n]
+    elif len(y) < crop_n:
+        y = au.fix_length(y, crop_n)
+    # Apply tiny 10ms fade-in/out on edges so tiling has no click artifact across any domain
+    fade = min(160, crop_n // 10)
+    if fade > 0:
+        w = 0.5 * (1.0 - np.cos(np.linspace(0, np.pi, fade, dtype=np.float32)))
+        y = y.copy()
+        y[:fade] *= w
+        y[-fade:] *= w[::-1]
+    return au.fix_length(y, target_n)
+
+
 # ----------------------------------------------------------------------------- physics dataset
 class HFViews(Dataset):
     """Returns (x_clean, x_mix, x_sig_part, x_noise_part, label, snr, domain).
@@ -50,7 +68,7 @@ class HFViews(Dataset):
       2. Exact counterfactual noise twin (x_noise_part) without the mosquito
     """
 
-    def __init__(self, items, bg, mix=True, snr_range=(-10, 20), p_oob=0.5, p_col=0.5, return_parts=True):
+    def __init__(self, items, bg, mix=True, snr_range=(-10, 20), p_oob=0.5, p_col=0.5, return_parts=True, match_dur=0.0):
         self.items = items.reset_index(drop=True)
         self.bg = bg.reset_index(drop=True)
         self.mix = mix
@@ -58,13 +76,16 @@ class HFViews(Dataset):
         self.p_oob = p_oob
         self.p_col = p_col
         self.return_parts = return_parts
+        self.crop_n = int(match_dur * au.SR_MODEL) if match_dur > 0 else 0
 
     def __len__(self):
         return len(self.items)
 
-    def _load(self, r, crop=True):
+    def _load(self, r, crop=True, apply_match=True):
         off = r.get("offset", np.nan)
         y = au.load_bandlimited(r["path"], offset=off, duration=au.WIN_S) if not pd.isna(off) else au.load_bandlimited(r["path"])
+        if apply_match and self.crop_n > 0:
+            return smooth_tile_crop(y, self.crop_n, N, train=True)
         if crop and len(y) > N:
             s = np.random.randint(0, len(y) - N + 1)
             y = y[s : s + N]
@@ -74,7 +95,7 @@ class HFViews(Dataset):
 
     def __getitem__(self, i):
         r = self.items.iloc[i]
-        x = self._load(r)
+        x = self._load(r, apply_match=True)
         x = np.roll(x * np.random.uniform(0.5, 1.5), np.random.randint(-800, 800)).astype(np.float32)
 
         x2 = x.copy()
@@ -84,7 +105,7 @@ class HFViews(Dataset):
 
         if self.mix and len(self.bg):
             s = np.float32(np.random.uniform(*self.snr_range))
-            b = self._load(self.bg.iloc[np.random.randint(len(self.bg))])
+            b = self._load(self.bg.iloc[np.random.randint(len(self.bg))], apply_match=False)
             ex, _, _ = au.band_energy(x, au.SR_MODEL, au.BAND)
             eb, _, _ = au.band_energy(b, au.SR_MODEL, au.BAND)
             g = float(np.sqrt(ex / (eb * 10.0 ** (float(s) / 10.0))))
@@ -97,7 +118,7 @@ class HFViews(Dataset):
                 x_noi = ((g * b) * sc).astype(np.float32)
 
             if np.random.rand() < self.p_oob:
-                o = self._load(self.bg.iloc[np.random.randint(len(self.bg))])
+                o = self._load(self.bg.iloc[np.random.randint(len(self.bg))], apply_match=False)
                 lo = np.random.uniform(200, 350)
                 hi = np.random.uniform(2500, 3500)
                 inb_x2 = au._bandpass(x2, lo, hi, au.SR_MODEL)
@@ -127,6 +148,24 @@ class HFViews(Dataset):
             s,
             int(r.get("domain", 0)),
         )
+
+
+class MatchEvalSet(Dataset):
+    """EvalSet with identical duration-matched cropping when match_dur > 0."""
+
+    def __init__(self, items, match_dur=0.60):
+        self.items = items.reset_index(drop=True)
+        self.crop_n = int(match_dur * au.SR_MODEL)
+
+    def __len__(self):
+        return len(self.items)
+
+    def __getitem__(self, i):
+        r = self.items.iloc[i]
+        off = r.get("offset", np.nan)
+        x = au.load_bandlimited(r["path"], offset=off, duration=au.WIN_S) if not pd.isna(off) else au.load_bandlimited(r["path"])
+        x = smooth_tile_crop(x, self.crop_n, N, train=False)
+        return x.astype(np.float32), int(r["label"]), int(r.get("domain", 0))
 
 
 def make_loader(ds, bs, n_samples, workers, weights=None):
@@ -163,6 +202,46 @@ def safe_rbf_mmd(x, y):
         return rbf_mmd(x.float(), y.float())
 
 
+def all_domain_mmd(feat, dom):
+    """Pairwise RBF-MMD across EVERY pair of domains present in the batch (fp32)."""
+    with torch.autocast(device_type=feat.device.type, enabled=False):
+        f = feat.float()
+        uniq = torch.unique(dom)
+        losses = []
+        for i in range(len(uniq)):
+            fi = f[dom == uniq[i]]
+            if len(fi) < 2:
+                continue
+            for j in range(i + 1, len(uniq)):
+                fj = f[dom == uniq[j]]
+                if len(fj) < 2:
+                    continue
+                losses.append(rbf_mmd(fi, fj))
+        return torch.stack(losses).mean() if losses else torch.zeros((), device=feat.device)
+
+
+def all_domain_coral(feat, dom):
+    """Pairwise CORAL (mean + covariance alignment) across all domains in batch (fp32)."""
+    with torch.autocast(device_type=feat.device.type, enabled=False):
+        f = F.normalize(feat.float(), dim=-1)
+        uniq = torch.unique(dom)
+        losses = []
+        for i in range(len(uniq)):
+            fi = f[dom == uniq[i]]
+            if len(fi) < 3:
+                continue
+            mi = fi.mean(0, keepdim=True)
+            ci = ((fi - mi).T @ (fi - mi)) / (len(fi) - 1)
+            for j in range(i + 1, len(uniq)):
+                fj = f[dom == uniq[j]]
+                if len(fj) < 3:
+                    continue
+                mj = fj.mean(0, keepdim=True)
+                cj = ((fj - mj).T @ (fj - mj)) / (len(fj) - 1)
+                losses.append((mi - mj).pow(2).mean() + (ci - cj).pow(2).mean())
+        return torch.stack(losses).mean() if losses else torch.zeros((), device=feat.device)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", choices=["det", "ssl", "species"], required=True)
@@ -177,6 +256,8 @@ def main():
     ap.add_argument("--n_layers", type=int, default=6)
     ap.add_argument("--patch_focus", type=int, default=1)
     ap.add_argument("--cosine_head", type=int, default=0)
+    ap.add_argument("--token_adapter", type=int, default=0, help="lightweight residual MLP on multi-layer tokens")
+    ap.add_argument("--match_dur", type=float, default=0.0, help="if >0, crop & smooth-tile all clips to this duration (e.g. 0.60s for CD-MSC)")
     ap.add_argument("--frozen", action="store_true")
     ap.add_argument("--full_ft", action="store_true")
     ap.add_argument("--lora_r", type=int, default=8)
@@ -190,6 +271,10 @@ def main():
     ap.add_argument("--lam_cf", type=float, default=0.5, help="counterfactual noise twin loss")
     ap.add_argument("--lam_anchor", type=float, default=0.0, help="L2 anchor on LoRA parameters")
     ap.add_argument("--mmd", type=float, default=0.0, help="RBF-MMD weight (species)")
+    ap.add_argument("--all_mmd", type=float, default=0.0, help="pairwise ALL-domain RBF-MMD weight")
+    ap.add_argument("--coral", type=float, default=0.0, help="pairwise ALL-domain CORAL weight")
+    ap.add_argument("--lam_dom_bg", type=float, default=0.0, help="route domain identity into Background Bucket h_bg")
+    ap.add_argument("--lam_dom_adv", type=float, default=0.0, help="adversarial GRL scrubbing domain from Mosquito Bucket h_fg")
     ap.add_argument("--class_balance", type=int, default=1, help="class+domain balanced sampler (species)")
     ap.add_argument("--label_smooth", type=float, default=0.0, help="label smoothing for species CE")
 
@@ -265,8 +350,18 @@ def main():
             sample_weights = (1.0 / (sp_cnt ** 0.5 * cell_cnt ** 0.5 * n_dom_per_sp ** 0.5))
             sample_weights = torch.tensor(sample_weights / sample_weights.sum(), dtype=torch.double)
 
+    # Remap training domain labels cleanly to 0 .. n_dom-1
+    if "domain" in lab.columns:
+        uniq_doms = sorted(lab["domain"].unique())
+        d_map = {v: idx for idx, v in enumerate(uniq_doms)}
+        lab = lab.copy()
+        lab["domain"] = lab["domain"].map(d_map).astype(int)
+        n_domains = len(uniq_doms) if (a.lam_dom_bg > 0 or a.lam_dom_adv > 0) else 0
+    else:
+        n_domains = 0
+
     dl_l = make_loader(
-        HFViews(lab, bg, mix=True, return_parts=need_parts),
+        HFViews(lab, bg, mix=True, return_parts=need_parts, match_dur=a.match_dur),
         a.bs,
         a.steps_per_epoch * a.bs,
         a.workers,
@@ -274,7 +369,7 @@ def main():
     )
     dl_u = (
         make_loader(
-            HFViews(unl, bg, mix=True, return_parts=need_parts),
+            HFViews(unl, bg, mix=True, return_parts=need_parts, match_dur=a.match_dur),
             a.bs * a.mu,
             a.steps_per_epoch * a.bs * a.mu,
             a.workers,
@@ -283,6 +378,9 @@ def main():
         else None
     )
 
+    def make_eval_ds(df):
+        return MatchEvalSet(df, match_dur=a.match_dur) if a.match_dur > 0 else EvalSet(df)
+
     # ------------------------------------------------------------------ model
     model = HarmonicFocusAST(
         n_out=n_cls,
@@ -290,6 +388,7 @@ def main():
         frozen=a.frozen,
         full_ft=a.full_ft,
         n_genus=0 if binary else 3,
+        n_domains=n_domains,
         use_lifter=bool(a.lifter),
         lifter_kernel=a.lifter_kernel,
         use_multilayer=bool(a.multilayer),
@@ -297,14 +396,16 @@ def main():
         use_patch_focus=bool(a.patch_focus),
         cosine_head=bool(a.cosine_head),
         lora_top_k=a.lora_top_k,
+        token_adapter=bool(a.token_adapter),
     ).to(dev)
     genus_map = torch.tensor([0, 0, 2, 1, 1, 1, 2, 1, 1], device=dev)
 
     params = [p for p in model.parameters() if p.requires_grad]
     print(
         f"task={a.task} trainable={sum(p.numel() for p in params):,} dev={dev} dtype={amp_dtype} "
-        f"lifter={a.lifter} ml={a.multilayer} pf={a.patch_focus} irm={a.lam_irm} cf={a.lam_cf} "
-        f"kl={a.lam_kl} anchor={a.lam_anchor} mmd={a.mmd}",
+        f"lifter={a.lifter} ml={a.multilayer} pf={a.patch_focus} tok_adp={a.token_adapter} dur={a.match_dur} "
+        f"irm={a.lam_irm} cf={a.lam_cf} kl={a.lam_kl} anchor={a.lam_anchor} mmd={a.mmd} all_mmd={a.all_mmd} coral={a.coral} "
+        f"dom_bg={a.lam_dom_bg} dom_adv={a.lam_dom_adv}",
         flush=True,
     )
 
@@ -351,7 +452,9 @@ def main():
 
             with torch.autocast(device_type=dev.type, enabled=dev.type == "cuda", dtype=amp_dtype):
                 B = len(y)
-                out_l = model(torch.cat([x1, x2], dim=0), return_all=True)
+                prog = float(step) / max(total, 1)
+                grl_s = float(2.0 / (1.0 + np.exp(-5.0 * prog)) - 1.0)
+                out_l = model(torch.cat([x1, x2], dim=0), return_all=True, grl_scale=grl_s)
                 z1, z2 = out_l["logits"].chunk(2)
                 fg1, fg2 = out_l["h_fg"].chunk(2)
                 bg1, bg2 = (out_l["h_bg"].chunk(2) if out_l["h_bg"] is not None else (None, None))
@@ -415,13 +518,23 @@ def main():
                         loss = loss + a.lam_cf * l_cf
                         l_cf_val = float(l_cf.detach())
 
-                # 6. Pretrained LoRA anchor + fp32 RBF-MMD (for cross-domain species)
+                # 6. Pretrained LoRA anchor + fp32 domain alignment + Dual-Bucket disentanglement
                 if a.lam_anchor > 0 and not a.frozen and not a.full_ft:
                     loss = loss + a.lam_anchor * model.lora_anchor_loss()
                 if a.mmd > 0 and len(torch.unique(d)) > 1:
                     dm = d == torch.mode(d).values
                     if dm.any() and (~dm).any():
                         loss = loss + a.mmd * safe_rbf_mmd(fg1[dm], fg1[~dm])
+                if a.all_mmd > 0 and len(torch.unique(d)) > 1:
+                    loss = loss + a.all_mmd * all_domain_mmd(fg1, d)
+                if a.coral > 0 and len(torch.unique(d)) > 1:
+                    loss = loss + a.coral * all_domain_coral(fg1, d)
+                if a.lam_dom_bg > 0 and out_l["z_dom_bg"] is not None:
+                    # Route recording-domain cues explicitly into Background Bucket h_bg
+                    loss = loss + a.lam_dom_bg * F.cross_entropy(out_l["z_dom_bg"][:B], d)
+                if a.lam_dom_adv > 0 and out_l["z_dom_fg"] is not None:
+                    # Adversarially scrub recording-domain cues out of Mosquito Bucket h_fg (GRL)
+                    loss = loss + a.lam_dom_adv * F.cross_entropy(out_l["z_dom_fg"][:B], d)
 
                 # 7. Semi-supervised unlabelled branch (KL consistency + Self-Guided Patch-IRM!)
                 if it_u is not None:
@@ -481,7 +594,7 @@ def main():
         if a.multilayer:
             res["layer_w"] = [round(float(x), 3) for x in F.softmax(model.layer_logits.detach().float(), dim=0).cpu()]
         if ep == a.epochs - 1 or ep % 3 == 2:
-            zv, yv = eval_logits(model, EvalSet(tests["val"]), dev, a.workers, amp_dtype)
+            zv, yv = eval_logits(model, make_eval_ds(tests["val"]), dev, a.workers, amp_dtype)
             res["val"] = det_report(zv, yv) if binary else sp_report(zv, yv)
         print(json.dumps(res), flush=True)
         log.append(res)
@@ -511,7 +624,7 @@ def main():
     if a.multilayer:
         out["layer_weights"] = [float(x) for x in F.softmax(model.layer_logits.detach().float(), dim=0).cpu()]
 
-    Z = {k: eval_logits(model, EvalSet(v), dev, a.workers, amp_dtype) for k, v in tests.items()}
+    Z = {k: eval_logits(model, make_eval_ds(v), dev, a.workers, amp_dtype) for k, v in tests.items()}
     T = fit_temperature(*Z["val"], binary)
     out["temperature"] = T
     for k, (z, y) in Z.items():

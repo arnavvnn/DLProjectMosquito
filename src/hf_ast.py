@@ -93,6 +93,21 @@ class CosineHead(nn.Module):
         return self.scale.float().clamp(1.0, 64.0) * (x @ w.T)
 
 
+class _GradReverseFn(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, x, lambd):
+        ctx.lambd = lambd
+        return x.view_as(x)
+
+    @staticmethod
+    def backward(ctx, grad_output):
+        return -ctx.lambd * grad_output, None
+
+
+def grad_reverse(x, lambd=1.0):
+    return _GradReverseFn.apply(x, lambd)
+
+
 class HarmonicFocusAST(nn.Module):
     """Modular Harmonic-Focus AST supporting clean ablations of every component."""
 
@@ -103,6 +118,7 @@ class HarmonicFocusAST(nn.Module):
         frozen=False,
         full_ft=False,
         n_genus=0,
+        n_domains=0,
         use_lifter=True,
         lifter_kernel=17,
         use_multilayer=True,
@@ -110,6 +126,7 @@ class HarmonicFocusAST(nn.Module):
         use_patch_focus=True,
         cosine_head=False,
         lora_top_k=12,
+        token_adapter=False,
     ):
         super().__init__()
         self.fe, self.ast = load_ast_short(192)
@@ -121,6 +138,7 @@ class HarmonicFocusAST(nn.Module):
         self.n_layers = n_layers
         self.use_patch_focus = use_patch_focus
         self.frozen = frozen
+        self.use_token_adapter = token_adapter
 
         if full_ft:
             pass
@@ -160,6 +178,18 @@ class HarmonicFocusAST(nn.Module):
             init_w[-1] = 1.5  # warm-start biased toward final layer
             self.layer_logits = nn.Parameter(init_w)
 
+        # Optional lightweight residual token adapter (lets frozen AST adapt cleanly in 5 min!)
+        if token_adapter:
+            self.tok_adapter = nn.Sequential(
+                nn.LayerNorm(768),
+                nn.Linear(768, 192),
+                nn.GELU(),
+                nn.Dropout(0.15),
+                nn.Linear(192, 768),
+            )
+            nn.init.zeros_(self.tok_adapter[4].weight)
+            nn.init.zeros_(self.tok_adapter[4].bias)
+
         # Piece 2b: Dual-branch patch-focus audibility gate
         if use_patch_focus:
             self.patch_gate = nn.Sequential(
@@ -179,6 +209,9 @@ class HarmonicFocusAST(nn.Module):
         else:
             self.head = nn.Sequential(nn.LayerNorm(768), nn.Dropout(0.1), nn.Linear(768, n_out))
         self.genus = nn.Linear(768, n_genus) if n_genus else None
+        # Dual-bucket domain heads: dom_bg routes lab/mic cues into h_bg; dom_fg adversarially scrubs h_fg
+        self.dom_bg = nn.Sequential(nn.LayerNorm(768), nn.Linear(768, n_domains)) if n_domains else None
+        self.dom_fg = nn.Sequential(nn.LayerNorm(768), nn.Linear(768, 128), nn.GELU(), nn.Linear(128, n_domains)) if n_domains else None
 
     def extract_fbank(self, wav):
         raw = raw_kaldi_fbank(wav, n_frames=192)
@@ -198,18 +231,27 @@ class HarmonicFocusAST(nn.Module):
             return torch.zeros((), device=next(self.parameters()).device)
         return torch.stack(vals).mean()
 
-    def forward(self, wav, return_all=False):
+    def forward(self, wav, return_all=False, grl_scale=1.0):
         feats = self.extract_fbank(wav)
         if self.use_lifter:
             feats = self.apply_lifter(feats)
 
-        out = self.ast(input_values=feats, output_hidden_states=self.use_multilayer)
+        # If AST is frozen and lifter is off, run AST under no_grad for 3x faster training!
+        if self.frozen and not self.use_lifter:
+            with torch.no_grad():
+                out = self.ast(input_values=feats, output_hidden_states=self.use_multilayer)
+        else:
+            out = self.ast(input_values=feats, output_hidden_states=self.use_multilayer)
+
         if self.use_multilayer:
             hs = out.hidden_states[-self.n_layers :]
             w = F.softmax(self.layer_logits.float(), dim=0)
             tokens = sum(wi * h[:, 2:].float() for wi, h in zip(w, hs))
         else:
             tokens = out.last_hidden_state[:, 2:].float()  # (B, 216, 768)
+
+        if self.use_token_adapter:
+            tokens = tokens + self.tok_adapter(tokens)
 
         if self.use_patch_focus:
             gate_logits = self.patch_gate(tokens).squeeze(-1)  # (B, 216)
@@ -227,6 +269,8 @@ class HarmonicFocusAST(nn.Module):
         z = self.head(h_fg.to(next(self.head.parameters()).dtype)).float()
         g = self.genus(h_fg.to(self.genus.weight.dtype)).float() if self.genus is not None else None
         if return_all:
+            z_dom_bg = self.dom_bg(h_bg.float()).float() if (self.dom_bg is not None and h_bg is not None) else None
+            z_dom_fg = self.dom_fg(grad_reverse(h_fg.float(), grl_scale)).float() if self.dom_fg is not None else None
             return {
                 "logits": z,
                 "genus": g,
@@ -235,5 +279,7 @@ class HarmonicFocusAST(nn.Module):
                 "gate_logits": gate_logits,
                 "a_p": a_p,
                 "feats": feats,
+                "z_dom_bg": z_dom_bg,
+                "z_dom_fg": z_dom_fg,
             }
         return z, g, h_fg
