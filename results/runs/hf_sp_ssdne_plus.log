@@ -1,0 +1,112 @@
+GpuFreq=control_disabled
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+A_L12_all_mmd                | BA_u=0.2777±0.0085 (ens=0.2846) | BA_s=0.7468 | DSG=0.4691 | dom=0.956 | rec={'0': 0.031, '1': 0.346, '2': 0.019, '3': 0.027, '4': 0.069, '5': 0.0, '6': 0.971, '7': 0.727, '8': 0.257}
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+B_L12_wb_mmd                 | BA_u=0.2873±0.0112 (ens=0.2922) | BA_s=0.7505 | DSG=0.4632 | dom=0.951 | rec={'0': 0.047, '1': 0.329, '2': 0.021, '3': 0.021, '4': 0.14, '5': 0.0, '6': 0.941, '7': 0.747, '8': 0.392}
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+C_ML_all_mmd                 | BA_u=0.2734±0.0069 (ens=0.2663) | BA_s=0.7800 | DSG=0.5066 | dom=0.966 | rec={'0': 0.031, '1': 0.267, '2': 0.028, '3': 0.009, '4': 0.08, '5': 0.0, '6': 0.956, '7': 0.667, '8': 0.392}
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+D_ML_wb_mmd                  | BA_u=0.2820±0.0148 (ens=0.2818) | BA_s=0.7776 | DSG=0.4955 | dom=0.961 | rec={'0': 0.036, '1': 0.232, '2': 0.036, '3': 0.007, '4': 0.112, '5': 0.0, '6': 0.941, '7': 0.758, '8': 0.324}
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+E_L12_all_SSDNE_mmd          | BA_u=0.2875±0.0036 (ens=0.2901) | BA_s=0.7344 | DSG=0.4468 | dom=0.774 | rec={'0': 0.031, '1': 0.308, '2': 0.055, '3': 0.016, '4': 0.125, '5': 0.0, '6': 0.912, '7': 0.788, '8': 0.378}
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+F_ML_wb_SSDNE_noaug_mmd      | BA_u=0.2869±0.0116 (ens=0.2879) | BA_s=0.7752 | DSG=0.4883 | dom=0.778 | rec={'0': 0.036, '1': 0.265, '2': 0.067, '3': 0.021, '4': 0.178, '5': 0.0, '6': 0.912, '7': 0.838, '8': 0.324}
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+G_ML_wb_SSDNE_mmd            | BA_u=0.3052±0.0052 (ens=0.3028) | BA_s=0.7608 | DSG=0.4557 | dom=0.777 | rec={'0': 0.052, '1': 0.31, '2': 0.062, '3': 0.01, '4': 0.195, '5': 0.0, '6': 0.912, '7': 0.879, '8': 0.378}
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+H_ML_wb_SSDNE_mmd_coral      | BA_u=0.3051±0.0051 (ens=0.3013) | BA_s=0.7607 | DSG=0.4557 | dom=0.777 | rec={'0': 0.052, '1': 0.308, '2': 0.062, '3': 0.01, '4': 0.195, '5': 0.0, '6': 0.912, '7': 0.879, '8': 0.378}
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+I_ML_wb_SSDNE_mmd_cosine     | BA_u=0.2965±0.0064 (ens=0.3012) | BA_s=0.7383 | DSG=0.4418 | dom=0.777 | rec={'0': 0.026, '1': 0.332, '2': 0.027, '3': 0.018, '4': 0.169, '5': 0.0, '6': 0.882, '7': 0.768, '8': 0.392}
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+J_ML_wb_SSDNE_mmd_cor_cos    | BA_u=0.2965±0.0064 (ens=0.3007) | BA_s=0.7384 | DSG=0.4419 | dom=0.777 | rec={'0': 0.026, '1': 0.332, '2': 0.027, '3': 0.018, '4': 0.169, '5': 0.0, '6': 0.882, '7': 0.768, '8': 0.392}
+DONE -> results/runs/hf_sp_ssdne_plus/final.json

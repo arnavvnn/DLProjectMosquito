@@ -37,6 +37,7 @@ def load_hf_model(run_dir, dev):
         frozen=a.get("frozen", False),
         full_ft=a.get("full_ft", False),
         n_genus=0 if binary else 3,
+        n_domains=5 if (a.get("lam_dom_bg", 0) > 0 or a.get("lam_dom_adv", 0) > 0) else 0,
         use_lifter=bool(a.get("lifter", 1)),
         lifter_kernel=a.get("lifter_kernel", 17),
         use_multilayer=bool(a.get("multilayer", 1)),
@@ -44,6 +45,7 @@ def load_hf_model(run_dir, dev):
         use_patch_focus=bool(a.get("patch_focus", 1)),
         cosine_head=bool(a.get("cosine_head", 0)),
         lora_top_k=a.get("lora_top_k", 12),
+        token_adapter=bool(a.get("token_adapter", 0)),
     ).to(dev)
     sd = torch.load(f"{run_dir}/adapter.pt", map_location=dev, weights_only=False)
     model.load_state_dict(sd, strict=False)
@@ -102,13 +104,13 @@ def plot_heatmaps(det_model, sp_model, root, out_path, dev):
     idx_sp = int(np.argmax(res_sp["gate"].std(axis=(1, 2))))
 
     rows = [
-        ("HumBugDB Test B: Clear Mosquito", res_pos["raw"][idx_clear], res_pos["lift"][idx_clear], res_pos["gate"][idx_clear], f"p(mosq)={res_pos['prob'][idx_clear]:.2f}"),
-        ("HumBugDB Test B: Faint Mosquito (Unseen Phone)", res_pos["raw"][idx_faint], res_pos["lift"][idx_faint], res_pos["gate"][idx_faint], f"p(mosq)={res_pos['prob'][idx_faint]:.2f}"),
-        ("HumBugDB Test B: Pure Background Noise", res_neg["raw"][idx_neg], res_neg["lift"][idx_neg], res_neg["gate"][idx_neg], f"p(mosq)={res_neg['prob'][idx_neg]:.2f}"),
-        ("BioDCASE 2026 CD-MSC: Unseen-Domain Species", res_sp["raw"][idx_sp], res_sp["lift"][idx_sp], res_sp["gate"][idx_sp], f"max(a_p)={res_sp['gate'][idx_sp].max():.2f}"),
+        ("HumBugDB Test B\nClear Mosquito", res_pos["raw"][idx_clear], res_pos["lift"][idx_clear], res_pos["gate"][idx_clear], f"p={res_pos['prob'][idx_clear]:.2f}"),
+        ("HumBugDB Test B\nFaint Mosquito", res_pos["raw"][idx_faint], res_pos["lift"][idx_faint], res_pos["gate"][idx_faint], f"p={res_pos['prob'][idx_faint]:.2f}"),
+        ("HumBugDB Test B\nLoud Speech (No Mosq.)", res_neg["raw"][idx_neg], res_neg["lift"][idx_neg], res_neg["gate"][idx_neg], f"p={res_neg['prob'][idx_neg]:.2f}"),
+        ("BioDCASE 2026 CD-MSC\nUnseen-Domain Species", res_sp["raw"][idx_sp], res_sp["lift"][idx_sp], res_sp["gate"][idx_sp], f"max a_p={res_sp['gate'][idx_sp].max():.2f}"),
     ]
 
-    fig, axes = plt.subplots(4, 3, figsize=(13.5, 11.5), constrained_layout=True)
+    fig, axes = plt.subplots(4, 3, figsize=(13.5, 11.2), constrained_layout=True)
     col_titles = [
         "1. Input Log-Mel Spectrogram\n(includes mic tint & broadband noise)",
         "2. After Frequency-Contrast Filter\n(smooth mic tint removed, stripes pop)",
@@ -117,13 +119,17 @@ def plot_heatmaps(det_model, sp_model, root, out_path, dev):
     for r, (title, raw, lift, gate, badge) in enumerate(rows):
         # raw/lift are (T=192, F=128) -> transpose to (F, T) for plotting
         im0 = axes[r, 0].imshow(raw.T, origin="lower", aspect="auto", cmap="magma")
-        im1 = axes[r, 1].imshow((lift - raw).T, origin="lower", aspect="auto", cmap="RdBu_r", vmin=-0.5, vmax=0.5)
+        # Compute high-pass frequency-contrast residual cleanly for display
+        rt = torch.tensor(raw)[None].float()
+        sm = F.avg_pool1d(F.pad(rt, (8, 8), mode="replicate"), kernel_size=17, stride=1)[0].numpy()
+        hp = raw - sm
+        im1 = axes[r, 1].imshow(hp.T, origin="lower", aspect="auto", cmap="RdBu_r", vmin=-1.5, vmax=1.5)
         # Upsample 12x18 patch gate smoothly onto spectrogram coordinates
         g_up = F.interpolate(torch.tensor(gate)[None, None].float(), size=(128, 192), mode="bilinear", align_corners=False)[0, 0].numpy()
         axes[r, 2].imshow(raw.T, origin="lower", aspect="auto", cmap="gray", alpha=0.55)
         im2 = axes[r, 2].imshow(g_up, origin="lower", aspect="auto", cmap="inferno", vmin=0.0, vmax=1.0, alpha=0.72)
 
-        axes[r, 0].set_ylabel(f"{title}\n({badge})", fontsize=9, fontweight="bold")
+        axes[r, 0].set_ylabel(f"{title}\n({badge})", fontsize=8.5, fontweight="bold")
         for c in range(3):
             if r == 0:
                 axes[r, c].set_title(col_titles[c], fontsize=10, fontweight="bold")
@@ -142,7 +148,8 @@ def plot_heatmaps(det_model, sp_model, root, out_path, dev):
 def domain_leakage_probe(sp_model, root, dev, n_per_dom=150):
     """Measure how easily recording domain can be decoded from h_fg (mosquito) vs h_bg (background)."""
     trn, _, _, _ = cdmsc_tables(root, per_cell=600)
-    sub = trn.groupby("domain").apply(lambda g: g.sample(min(len(g), n_per_dom), random_state=0)).reset_index(drop=True)
+    parts = [g.sample(min(len(g), n_per_dom), random_state=0) for _, g in trn.groupby("domain")]
+    sub = pd.concat(parts, ignore_index=True)
     res = inspect_clips(sp_model, sub, dev, n_max=len(sub))
     y_dom = sub["domain"].values
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
@@ -165,19 +172,22 @@ def domain_leakage_probe(sp_model, root, dev, n_per_dom=150):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--det_run", required=True)
-    ap.add_argument("--sp_run", required=True)
+    ap.add_argument("--det_run", default="results/runs/hf_det_nocf_s1")
+    ap.add_argument("--sp_run", default="results/runs/hf_sp_db_nodur_s0")
     ap.add_argument("--root", default=os.environ.get("MOSQ_ROOT", "."))
-    ap.add_argument("--out", default="figures")
-    a = ap.parse_args()
+    ap.add_argument("--fig_dir", default="figures")
+    ap.add_argument("--out", default="results/runs/hf_viz_heatmaps")
+    a, _ = ap.parse_known_args()
+    os.makedirs(a.fig_dir, exist_ok=True)
     os.makedirs(a.out, exist_ok=True)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     det_m, _ = load_hf_model(a.det_run, dev)
     sp_m, _ = load_hf_model(a.sp_run, dev)
-    plot_heatmaps(det_m, sp_m, a.root, f"{a.out}/hf_patch_focus_heatmaps.png", dev)
+    plot_heatmaps(det_m, sp_m, a.root, f"{a.fig_dir}/hf_patch_focus_heatmaps.png", dev)
     probe = domain_leakage_probe(sp_m, a.root, dev)
-    json.dump(probe, open(f"{a.out}/hf_domain_probe.json", "w"), indent=2)
-    print("DOMAIN PROBE:", json.dumps(probe))
+    json.dump(probe, open(f"{a.fig_dir}/hf_domain_probe.json", "w"), indent=2)
+    json.dump(probe, open(f"{a.out}/final.json", "w"), indent=2)
+    print("DOMAIN PROBE:", json.dumps(probe), flush=True)
 
 
 if __name__ == "__main__":

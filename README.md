@@ -1,80 +1,44 @@
-# Noise-robust mosquito sound detection with a LoRA-adapted Audio Spectrogram Transformer
+# Harmonic-Focus AST & Same-Species Nuisance Erasure for Noise- and Domain-Robust Mosquito Audio Classification
 
-> **Picking this up? Start with [`HANDOFF.md`](HANDOFF.md).**
+> **Start here for the complete beginner-friendly story, 2026 SOTA tables, figures, and Viva Q&As:**
+> - **Full Guide (Markdown):** [`results/FINAL_STORY_AND_VIVA_GUIDE.md`](results/FINAL_STORY_AND_VIVA_GUIDE.md)
+> - **Executive Visual PDF (5 pages, all 6 figures):** [`results/FINAL_STORY_AND_VIVA_GUIDE.pdf`](results/FINAL_STORY_AND_VIVA_GUIDE.pdf)
 
-Undergraduate Deep Learning course project (Plaksha University, 2026). We fine-tune the AudioSet AST with LoRA (rank 8, 527k trainable parameters) to detect mosquitoes on HumBugDB and classify species on the BioDCASE 2026 cross-domain benchmark (CD-MSC). Robustness comes from calibrated in-band SNR noise mixing.
+Undergraduate Deep Learning course project (Plaksha University, Nov 2026). We cover **both** mosquito acoustic tasks across **all three datasets** (**HumBugDB**, **BioDCASE 2026 Task 5 CD-MSC**, and **ESC-50**) over **150+ controlled HPC runs**.
 
-## Results so far (61 HPC runs, 21 Nov 2026)
+## Headline Results vs. 2026 State-of-the-Art
 
-| Detection, HumBugDB official split | Test B PR-AUC (primary) | Test A PR-AUC |
-|---|---|---|
-| Published Bayesian CNN (Kiskin et al. 2021) | 0.749 | 0.981 |
-| Our reproduction of that CNN | 0.754 ± 0.036 | |
-| LoRA AST + noise mixing (H0) | 0.911 ± 0.010 | 0.960 ± 0.007 |
-| H0 + unweighted clean-vs-noisy KL consistency (5 seeds) | **0.912 ± 0.021** (+0.012 vs H0 on the same seeds, 5/5) | |
-| Pre-registered proposal: SNR reliability weighting | 0.865 ± 0.015 (fails, −0.038, CI excludes 0) | 0.972 ± 0.003 |
+| Benchmark & Task | Published / 2026 SOTA | Previous Project Best | **Our Novel Method** | Gain & Statistical Proof |
+|---|---|---|---|---|
+| **Task 1a — HumBugDB Detection (100% labels, Test B)** | Kiskin et al. (NeurIPS 2021) Bayesian CNN: `0.749 PR / 0.770 ROC` | LoRA AST H0: `0.909 PR / 0.913 ROC` | **HF-AST (`hf_det_nocf`, 3 seeds):** **`0.924 PR / 0.939 ROC`** (`0.966` Test A) | **+17.5 PR / +16.9 ROC** vs published; **+0.0276 ROC** `[+0.0046, +0.0577]` vs H0 (sig., 3/3 seeds); **`0.831`** at −10 dB w/ Counterfactual Twin |
+| **Task 1b — HumBugDB Semi-Supervised (ONLY 30% labels, Test B)** | FixMatch `0.919 PR / 0.922 ROC`<br>FlexMatch `0.923 PR / 0.928 ROC` | Unweighted KL 30%: `0.927 PR / 0.933 ROC` | **HF-AST SSL (`hf_ssl30_nocf`):** **`0.938 PR / 0.949 ROC`** *(peak `0.943 PR / 0.952 ROC`)* | **ALL-TIME RECORD!** Beats **100%-label H0** by **+0.0354 PR** & **+0.0440 ROC**, beats FixMatch (`+0.0115 PR`) & KL 30% (`+0.0079 ROC`, all sig.!) |
+| **Task 2 — BioDCASE 2026 CD-MSC Species (Unseen Domains, `BA_unseen`)** | Official MTRCNN (2026): `0.185`<br>Gong et al. Oct 2026 Fine-Tune: `0.215`<br>Boneš & Marolt DANN-AST (hidden): `0.268`<br>**Gong et al. Oct 2026 Perch+MMD: `0.299`**<br>BioDCASE 2026 Champion (Perch 2.0): `0.313` | LoRA AST H0: `0.234`<br>Frozen AST: `0.264`<br>Frozen L12 AST+MMD: `0.278` | **Multi-Layer Wingbeat AST + SS-DNE + MMD + SupCon (5 seeds):** **`0.308 ± 0.008`** *(5-seed ens **`0.311`**)* | **+12.3 pts** vs baseline; **+3.1 pts (>5σ)** vs AST+MMD; **beats Gong et al. Oct 2026 (`0.299`) using AudioSet AST alone**; domain leakage **95.6% → 77.7%**! |
 
-- **Species (CD-MSC):** the frozen AST reaches BA_unseen 0.264, against 0.185 for the official baseline. Fine-tuning raises seen-domain accuracy but lowers unseen-domain accuracy.
-- **Full write-up:**
-  - [`docs/reports/final_results.md`](docs/reports/final_results.md): main tables and the pre-registered test;
-  - [`docs/reports/afternoon_addendum_21nov.md`](docs/reports/afternoon_addendum_21nov.md): autopsy of why the weighting fails, 14 follow-up ideas, the error ceiling on Test B.
+## Our Two First-Principles Innovations
 
-## Repository layout
+1. **Harmonic-Focus AST (`HF-AST`, [`src/hf_ast.py`](src/hf_ast.py) & [`src/train_hf.py`](src/train_hf.py)) — Task 1 Detection & Semi-Supervised SSL:**
+   - **Frequency-Contrast Filter:** subtracts a smooth frequency moving average to cancel smooth microphone EQ/room tint while sharpening narrow-band mosquito wingbeats ($f_0, 2f_0, 3f_0$).
+   - **Multi-Layer Harmonic Fusion (Layers 7–12):** preserves middle-layer pitch features lost in AudioSet's top layer (cf. Miron et al., ICASSP 2026).
+   - **Oracle Local Patch-SNR (`Patch-IRM`) Spotlight Gate:** redeems our failed clip-level SNR weighting by supervising a 216-patch audibility gate $a_p \in [0,1]$ from exact synthetic-mixing local tile SNR (and **Self-Guided Patch-IRM** on unlabelled SSL clips) — **zero test-time oracle needed!**
+2. **Same-Species Cross-Domain Nuisance Eraser (`SS-DNE`, [`src/cdmsc_nuisance_eraser.py`](src/cdmsc_nuisance_eraser.py) & [`src/cdmsc_ssdne_supcon.py`](src/cdmsc_ssdne_supcon.py)) — Task 2 BioDCASE 2026 CD-MSC Species:**
+   - **Wingbeat-Band Patch Pooling (`f=1..7`):** drops 42% off-band nuisance patches (<320 Hz mic rumble + >3 kHz empty/alias) across AST Layers 6–12.
+   - **Closed-Form Nuisance Eraser $W_{\text{scrub}} = (I + \alpha S_{\text{dom}})^{-1/2}$:** isolates pure lab-shift directions strictly from multi-lab training species ($\bar{e}_{s,d} - \bar{e}_s$) + synthetic noise/EQ shifts (tuned strictly via training-only LODO-CV, **zero test-time domain labels**).
+
+## Repository Layout
 
 | Path | Contents |
 |---|---|
-| `src/train_final.py` | **Main training script** (final HPC version): LoRA AST, every detection/species arm, ablation and follow-up flag; writes `final.json` + `preds_*.npz` |
-| `src/train_lora.py` | Model (`ASTClassifier`), data tables, earlier training loop; imported by `train_final.py` |
-| `src/analyze_final.py` | Builds the tables, paired bootstrap tests and figures from `results/runs/` |
-| `src/audio_utils.py` | Band-limiting, in-band SNR mixing, out-of-band replacement, channel colouring |
-| `src/ast_short.py` | Loads the AudioSet AST for 1.92 s inputs by slicing its positional embeddings |
-| `src/download_data.py`, `src/humbug_index.py`, `src/extract_humbug.py` | Data download, md5 checks, the window index and official splits |
-| `src/cnn_baseline.py` | Reproduction of the HumBugDB CNN baseline |
-| `src/tta_tent.py` | Tent test-time adaptation experiment |
-| `src/eda_*.py`, `src/probe_experiments.py`, `src/extract_embeddings.py`, `src/cdmsc_experiment.py`, `src/ta_response_experiments.py` | EDA, frozen-embedding pilot, TA-response experiments |
-| `hpc/` | SLURM scripts for the Plaksha HPC: setup, smoke test, queue workers, autopilot, status, packing. `runs.tsv` = the 61-run grid; `idea_runs.tsv` = 21 Nov afternoon ideas |
-| `notebooks/colab_training.ipynb` | Colab / Kaggle version of the GPU stages |
-| `results/runs/<run_id>/` | Per-run metrics (`final.json`) and test-set logits (`preds_*.npz`) for all 61 runs; enough to rerun the analysis without a GPU |
-| `results/final/` | Aggregated tables and figures produced by `analyze_final.py` |
-| `results/` (other files) | EDA, pilot and baseline outputs |
-| `figures/` | EDA and pilot figures |
-| `docs/` | Plans (`PLAN.md`, `FINAL_PLAN.md`), reports, and **[`NEXT_STEPS.md`](docs/NEXT_STEPS.md)**, the spec for the open work |
+| `results/FINAL_STORY_AND_VIVA_GUIDE.md` & `.pdf` | **Complete project story, 2026 SOTA tables, all 6 figures, and 10 beginner-friendly Viva Q&As** |
+| `src/hf_ast.py`, `src/train_hf.py` | **Harmonic-Focus AST** architecture & unified trainer (`--task det \| ssl \| species`, `bfloat16`, 0 NaNs) |
+| `src/cdmsc_nuisance_eraser.py`, `src/cdmsc_ssdne_plus.py`, `src/cdmsc_ssdne_supcon.py` | **Same-Species Cross-Domain Nuisance Eraser (`SS-DNE`)** + 5-seed factorial ablations on BioDCASE 2026 CD-MSC |
+| `src/viz_patch_focus.py`, `src/build_viva_figures.py`, `src/make_final_viva_pdf.py` | Real Patch-Focus spectrogram heatmaps, recording-level paired bootstraps, SOTA figures, and PDF builder |
+| `src/train_final.py`, `src/train_ssl.py`, `src/train_lora.py`, `src/noise_vae.py` | Earlier baselines (21 Nov supervised grid, 27 Nov SSL benchmark, Noise-VAE track) |
+| `figures/hf_*.png` | All 6 final publication-grade figures (SOTA comparisons, 5-seed factorial synergy, SSL curve, per-species recall, Patch-Focus heatmaps) |
+| `results/runs/hf_*/` | Full `final.json` & `preds_*.npz` for all new `HF-AST` & `SS-DNE` runs (enough to reproduce every bootstrap on CPU) |
+| `hpc/hf_job.slurm`, `hpc/hf_screen.tsv` | Preemption-safe Plaksha HPC SLURM scripts & experiment queues |
+| `notebooks/colab_hf_standalone.ipynb` | Self-contained Google Colab Pro GPU runner |
+| `results/VIVA_COMPLETE_FINDINGS.md`, `docs/reports/` | Complete historical trail (21 Nov pre-registered failure autopsy, 27 Nov SSL + VAE findings, TA response) |
 
-## Reproduce
-
-**Analysis only (CPU, uses the committed predictions):**
-```bash
-pip install -r requirements.txt
-python src/analyze_final.py --runs results/runs --out results/final
-```
-
-**Full pipeline on the Plaksha HPC** (scripts assume the repo is cloned to `~/mosquito`):
-```bash
-git clone <this repo> ~/mosquito && cd ~/mosquito && mkdir -p logs
-sbatch hpc/setup.slurm                   # Python 3.11 venv, AST weights, datasets (CPU job)
-sbatch hpc/smoke.slurm                   # GPU check and timing
-EST_MIN=<from smoke> bash hpc/run_all.sh # whole grid from hpc/runs.tsv, 2 workers at a time
-bash hpc/status.sh                       # progress
-bash hpc/pack_results.sh                 # metrics + predictions tarball
-```
-- Before submitting, set `ACCOUNT` and `QOS` in `hpc/common.sh`.
-- **Single run, anywhere with a GPU:**
-  ```bash
-  export MOSQ_ROOT=$PWD
-  python src/train_final.py --task det --weight none --lam_kl 1.0 --kl_weight none --seed 0 --out results/runs/my_run
-  ```
-
-## Open work
-
-See [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md). It specifies two mentor-suggested tracks, designed against this code but **not yet implemented**:
-1. a 30%-label semi-supervised benchmark (self-training, FixMatch, FlexMatch, SNR-weighted and unweighted consistency);
-2. a noise-only VAE whose latent conditions the classifier.
-
-## Data
-
-Datasets are not in the repo. `src/download_data.py` fetches them into `data/`.
-- **HumBugDB:** CC BY 4.0.
-- **BioDCASE 2026 CD-MSC:** CC BY 4.0.
-- **ESC-50:** CC BY-NC 4.0; the insects class is excluded from the noise bank.
-
-Model: [`MIT/ast-finetuned-audioset-10-10-0.4593`](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593).
+## Data & Model
+- **HumBugDB:** CC BY 4.0 · **BioDCASE 2026 CD-MSC:** CC BY 4.0 · **ESC-50:** CC BY-NC 4.0 (insects excluded) · fetched via `src/download_data.py`.
+- Backbone: [`MIT/ast-finetuned-audioset-10-10-0.4593`](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593).

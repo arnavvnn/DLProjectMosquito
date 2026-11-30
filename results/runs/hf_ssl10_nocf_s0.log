@@ -1,0 +1,15 @@
+GpuFreq=control_disabled
+ssl split: {"labelled_windows": 4555, "labelled_recordings": 460, "unlabelled_windows": 36625, "unlabelled_recordings": 4126, "labelled_window_frac": 0.11061194754735308}
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 10637.17it/s]
+[transformers] [1mASTModel LOAD REPORT[0m from: MIT/ast-finetuned-audioset-10-10-0.4593
+Key                         | Status     |  | 
+----------------------------+------------+--+-
+classifier.layernorm.bias   | UNEXPECTED |  | 
+classifier.dense.bias       | UNEXPECTED |  | 
+classifier.layernorm.weight | UNEXPECTED |  | 
+classifier.dense.weight     | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+task=ssl trainable=397,321 dev=cuda dtype=torch.bfloat16 lifter=1 ml=1 pf=1 tok_adp=0 dur=0.0 irm=0.5 cf=0.0 kl=1.0 anchor=0.0 mmd=0.0 all_mmd=0.0 coral=0.0 dom_bg=0.0 dom_adv=0.0
+{"epoch": 0, "loss": 0.8257291881740093, "loss_irm": 0.40286226325978836, "loss_cf": 0.0, "nan_steps": 0, "sec": 225.18072652816772, "lifter_gamma": 0.24128854274749756, "layer_w": [0.105, 0.105, 0.104, 0.104, 0.105, 0.478]}

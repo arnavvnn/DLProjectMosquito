@@ -1,0 +1,30 @@
+GpuFreq=control_disabled
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 4844.18it/s]
+[transformers] [1mASTModel LOAD REPORT[0m from: MIT/ast-finetuned-audioset-10-10-0.4593
+Key                         | Status     |  | 
+----------------------------+------------+--+-
+classifier.layernorm.weight | UNEXPECTED |  | 
+classifier.dense.bias       | UNEXPECTED |  | 
+classifier.layernorm.bias   | UNEXPECTED |  | 
+classifier.dense.weight     | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+task=species trainable=110,860 dev=cuda dtype=torch.bfloat16 lifter=1 ml=1 pf=1 irm=0.5 cf=0.25 kl=1.0 anchor=0.0 mmd=0.1
+{"epoch": 0, "loss": 2.634674681186676, "loss_irm": 0.5921130827665328, "loss_cf": 0.11181455008871853, "nan_steps": 0, "sec": 87.81398391723633, "lifter_gamma": 0.1440344750881195, "layer_w": [0.151, 0.143, 0.133, 0.12, 0.105, 0.349]}
+{"epoch": 1, "loss": 2.0497889139652252, "loss_irm": 0.5094056128263473, "loss_cf": 0.022610024912282825, "nan_steps": 0, "sec": 84.5887770652771, "lifter_gamma": 0.0984601378440857, "layer_w": [0.196, 0.175, 0.148, 0.111, 0.092, 0.277]}
+{"epoch": 2, "loss": 1.9340995218753814, "loss_irm": 0.5040691683292389, "loss_cf": 0.02082114249560982, "nan_steps": 0, "sec": 81.49796891212463, "lifter_gamma": 0.09263086318969727, "layer_w": [0.23, 0.187, 0.15, 0.103, 0.085, 0.245], "val": {"acc": 0.635, "ece": 0.09260031914710999, "nll": 1.0232465267181396}}
+{"epoch": 3, "loss": 1.8808151926994323, "loss_irm": 0.48940867161750795, "loss_cf": 0.02151893676072359, "nan_steps": 0, "sec": 81.97209143638611, "lifter_gamma": 0.07201612740755081, "layer_w": [0.257, 0.192, 0.144, 0.097, 0.082, 0.229]}
+{"epoch": 4, "loss": 1.8419194946289061, "loss_irm": 0.48938748764991763, "loss_cf": 0.01916092024743557, "nan_steps": 0, "sec": 84.2190055847168, "lifter_gamma": 0.08091878890991211, "layer_w": [0.274, 0.191, 0.138, 0.093, 0.08, 0.223]}
+{"epoch": 5, "loss": 1.7893219499588013, "loss_irm": 0.49129202324151994, "loss_cf": 0.018095764068886636, "nan_steps": 0, "sec": 84.82008194923401, "lifter_gamma": 0.0678456723690033, "layer_w": [0.286, 0.19, 0.136, 0.09, 0.078, 0.219], "val": {"acc": 0.6206666666666667, "ece": 0.03377096119026341, "nll": 0.9918816089630127}}
+{"epoch": 6, "loss": 1.7611733660697937, "loss_irm": 0.48954202473163605, "loss_cf": 0.017985558776184917, "nan_steps": 0, "sec": 83.8335428237915, "lifter_gamma": 0.0714254081249237, "layer_w": [0.296, 0.189, 0.134, 0.088, 0.077, 0.217]}
+{"epoch": 7, "loss": 1.753861103773117, "loss_irm": 0.48868824380636217, "loss_cf": 0.017203162755817174, "nan_steps": 0, "sec": 84.4955506324768, "lifter_gamma": 0.06840550899505615, "layer_w": [0.302, 0.189, 0.132, 0.087, 0.077, 0.214]}
+{"epoch": 8, "loss": 1.7300099148750305, "loss_irm": 0.4909571064710617, "loss_cf": 0.015330563254654407, "nan_steps": 0, "sec": 83.6657190322876, "lifter_gamma": 0.06938543915748596, "layer_w": [0.303, 0.188, 0.131, 0.086, 0.077, 0.215], "val": {"acc": 0.6706666666666666, "ece": 0.06672783486048381, "nll": 0.9036840796470642}}
+{"epoch": 9, "loss": 1.7225481328964234, "loss_irm": 0.48966894268989564, "loss_cf": 0.015817233292385935, "nan_steps": 0, "sec": 82.34367537498474, "lifter_gamma": 0.07139237225055695, "layer_w": [0.306, 0.188, 0.131, 0.086, 0.076, 0.214]}
+{"epoch": 10, "loss": 1.707947783946991, "loss_irm": 0.4852320403456688, "loss_cf": 0.016646103082224726, "nan_steps": 0, "sec": 81.13891220092773, "lifter_gamma": 0.0702502653002739, "layer_w": [0.306, 0.188, 0.131, 0.086, 0.076, 0.214]}
+{"epoch": 11, "loss": 1.6937671794891358, "loss_irm": 0.488128293633461, "loss_cf": 0.01592236563656479, "nan_steps": 0, "sec": 80.20800542831421, "lifter_gamma": 0.0699903666973114, "layer_w": [0.306, 0.188, 0.131, 0.086, 0.076, 0.214], "val": {"acc": 0.6893333333333334, "ece": 0.07056379969914753, "nll": 0.8688502311706543}}
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+FINAL {"val": {"acc": 0.6893333333333334, "ece": 0.07056379969914753, "nll": 0.8688502311706543}, "test": {"acc": 0.5940772311423008, "ece": 0.029096354199733887, "nll": 1.2509533166885376, "BA_seen": 0.6890937847873632, "ece_seen": 0.06083148928238157, "BA_unseen": 0.2150843699668798, "ece_unseen": 0.5053501925486601, "DSG": 0.47400941482048337}, "recall_unseen_per_species": {"0": 0.11458333333333333, "1": 0.162291169451074, "2": 0.04017857142857143, "3": 0.0012224938875305623, "4": 0.0456043956043956, "5": 0.0, "6": 0.9117647058823529, "7": 0.6060606060606061, "8": 0.05405405405405406}}

@@ -1,0 +1,30 @@
+GpuFreq=control_disabled
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 12022.91it/s]
+[transformers] [1mASTModel LOAD REPORT[0m from: MIT/ast-finetuned-audioset-10-10-0.4593
+Key                         | Status     |  | 
+----------------------------+------------+--+-
+classifier.dense.weight     | UNEXPECTED |  | 
+classifier.layernorm.bias   | UNEXPECTED |  | 
+classifier.layernorm.weight | UNEXPECTED |  | 
+classifier.dense.bias       | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+task=species trainable=514,261 dev=cuda dtype=torch.bfloat16 lifter=0 ml=1 pf=1 tok_adp=1 dur=0.0 irm=0.5 cf=0.25 kl=1.0 anchor=0.0 mmd=0.0 all_mmd=0.5 coral=1.0 dom_bg=0.5 dom_adv=0.5
+{"epoch": 0, "loss": 3.6171860599517824, "loss_irm": 0.5588947299122811, "loss_cf": 0.12372151795774698, "nan_steps": 0, "sec": 55.65383172035217, "layer_w": [0.155, 0.148, 0.128, 0.095, 0.09, 0.384]}
+{"epoch": 1, "loss": 3.1140775513648986, "loss_irm": 0.4640372065901756, "loss_cf": 0.04722289674170315, "nan_steps": 0, "sec": 53.99381613731384, "layer_w": [0.21, 0.181, 0.127, 0.078, 0.075, 0.33]}
+{"epoch": 2, "loss": 3.233695704460144, "loss_irm": 0.463244714319706, "loss_cf": 0.05051491487026215, "nan_steps": 0, "sec": 53.20925331115723, "layer_w": [0.249, 0.192, 0.118, 0.067, 0.067, 0.307], "val": {"acc": 0.706, "ece": 0.02699499177932739, "nll": 0.907494068145752}}
+{"epoch": 3, "loss": 2.879399978637695, "loss_irm": 0.44882389265298844, "loss_cf": 0.03738028431124985, "nan_steps": 0, "sec": 52.806067943573, "layer_w": [0.288, 0.197, 0.109, 0.058, 0.059, 0.288]}
+{"epoch": 4, "loss": 2.873796153306961, "loss_irm": 0.445806088924408, "loss_cf": 0.04054046984389424, "nan_steps": 0, "sec": 54.33604192733765, "layer_w": [0.314, 0.196, 0.103, 0.053, 0.055, 0.278]}
+{"epoch": 5, "loss": 2.6573966970443728, "loss_irm": 0.45168737721443175, "loss_cf": 0.035482995491474864, "nan_steps": 0, "sec": 55.273053884506226, "layer_w": [0.343, 0.195, 0.096, 0.048, 0.05, 0.267], "val": {"acc": 0.7383333333333333, "ece": 0.03161324528853099, "nll": 0.8011454343795776}}
+{"epoch": 6, "loss": 2.9637398958206176, "loss_irm": 0.45255269783735275, "loss_cf": 0.0391732628326863, "nan_steps": 0, "sec": 52.99278020858765, "layer_w": [0.351, 0.191, 0.093, 0.047, 0.049, 0.269]}
+{"epoch": 7, "loss": 2.7973801481723783, "loss_irm": 0.4485683060288429, "loss_cf": 0.031729569140821694, "nan_steps": 0, "sec": 54.64118576049805, "layer_w": [0.363, 0.19, 0.09, 0.044, 0.047, 0.265]}
+{"epoch": 8, "loss": 2.753862061023712, "loss_irm": 0.4478196133375168, "loss_cf": 0.03144274495355785, "nan_steps": 0, "sec": 55.32300114631653, "layer_w": [0.37, 0.189, 0.088, 0.043, 0.046, 0.263], "val": {"acc": 0.757, "ece": 0.030222995320955896, "nll": 0.7454649806022644}}
+{"epoch": 9, "loss": 2.663518884420395, "loss_irm": 0.4485134971737862, "loss_cf": 0.03116488362662494, "nan_steps": 0, "sec": 58.851988554000854, "layer_w": [0.375, 0.189, 0.087, 0.042, 0.045, 0.261]}
+{"epoch": 10, "loss": 2.6390667622089388, "loss_irm": 0.4503562186956406, "loss_cf": 0.031210156347602606, "nan_steps": 0, "sec": 54.97402739524841, "layer_w": [0.377, 0.189, 0.087, 0.042, 0.045, 0.26]}
+{"epoch": 11, "loss": 2.574223618030548, "loss_irm": 0.4506931813955307, "loss_cf": 0.02928130614757538, "nan_steps": 0, "sec": 54.18989634513855, "layer_w": [0.377, 0.189, 0.087, 0.042, 0.045, 0.26], "val": {"acc": 0.7536666666666667, "ece": 0.04705570715665817, "nll": 0.7840876579284668}}
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+FINAL {"val": {"acc": 0.7536666666666667, "ece": 0.04705570715665817, "nll": 0.7840876579284668}, "test": {"acc": 0.6710144395047213, "ece": 0.02529483623127874, "nll": 1.1450666189193726, "BA_seen": 0.7580546539811275, "ece_seen": 0.046356432084516175, "BA_unseen": 0.30176240226413165, "ece_unseen": 0.40752894035950543, "DSG": 0.45629225171699583}, "recall_unseen_per_species": {"0": 0.010416666666666666, "1": 0.18377088305489261, "2": 0.043154761904761904, "3": 0.35574572127139364, "4": 0.01978021978021978, "5": 0.0, "6": 0.9705882352941176, "7": 0.8080808080808081, "8": 0.32432432432432434}}

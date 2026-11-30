@@ -1,0 +1,30 @@
+GpuFreq=control_disabled
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 11027.29it/s]
+[transformers] [1mASTModel LOAD REPORT[0m from: MIT/ast-finetuned-audioset-10-10-0.4593
+Key                         | Status     |  | 
+----------------------------+------------+--+-
+classifier.layernorm.bias   | UNEXPECTED |  | 
+classifier.dense.weight     | UNEXPECTED |  | 
+classifier.layernorm.weight | UNEXPECTED |  | 
+classifier.dense.bias       | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+task=species trainable=305,676 dev=cuda dtype=torch.bfloat16 lifter=0 ml=0 pf=0 irm=0.0 cf=0.0 kl=1.0 anchor=0.0 mmd=0.0
+{"epoch": 0, "loss": 1.9582052563428878, "loss_irm": 0.0, "loss_cf": 0.0, "nan_steps": 0, "sec": 55.31922388076782}
+{"epoch": 1, "loss": 1.2154162772893906, "loss_irm": 0.0, "loss_cf": 0.0, "nan_steps": 0, "sec": 53.59949350357056}
+{"epoch": 2, "loss": 1.056863509118557, "loss_irm": 0.0, "loss_cf": 0.0, "nan_steps": 0, "sec": 53.352415323257446, "val": {"acc": 0.7516666666666667, "ece": 0.04346715919176737, "nll": 0.6674758791923523}}
+{"epoch": 3, "loss": 0.9820116657614708, "loss_irm": 0.0, "loss_cf": 0.0, "nan_steps": 0, "sec": 53.46219301223755}
+{"epoch": 4, "loss": 0.902701013058424, "loss_irm": 0.0, "loss_cf": 0.0, "nan_steps": 0, "sec": 53.41367721557617}
+{"epoch": 5, "loss": 0.8655271635949612, "loss_irm": 0.0, "loss_cf": 0.0, "nan_steps": 0, "sec": 53.77433252334595, "val": {"acc": 0.8023333333333333, "ece": 0.035089879463116334, "nll": 0.5734052658081055}}
+{"epoch": 6, "loss": 0.8040942683219909, "loss_irm": 0.0, "loss_cf": 0.0, "nan_steps": 0, "sec": 53.743985176086426}
+{"epoch": 7, "loss": 0.7755801292955875, "loss_irm": 0.0, "loss_cf": 0.0, "nan_steps": 0, "sec": 54.07739877700806}
+{"epoch": 8, "loss": 0.7256577573418618, "loss_irm": 0.0, "loss_cf": 0.0, "nan_steps": 0, "sec": 53.54884219169617, "val": {"acc": 0.802, "ece": 0.051170969039201764, "nll": 0.5633953213691711}}
+{"epoch": 9, "loss": 0.724742809444666, "loss_irm": 0.0, "loss_cf": 0.0, "nan_steps": 0, "sec": 53.664467334747314}
+{"epoch": 10, "loss": 0.6924922589063645, "loss_irm": 0.0, "loss_cf": 0.0, "nan_steps": 0, "sec": 54.21097731590271}
+{"epoch": 11, "loss": 0.7121188911497593, "loss_irm": 0.0, "loss_cf": 0.0, "nan_steps": 0, "sec": 53.68079137802124, "val": {"acc": 0.7973333333333333, "ece": 0.05238969581325846, "nll": 0.57169109582901}}
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+/home/arnav.nathani.ug24/venvs/mosq/lib/python3.11/site-packages/sklearn/metrics/_classification.py:2939: UserWarning: y_pred contains classes not in y_true
+  warnings.warn("y_pred contains classes not in y_true")
+FINAL {"val": {"acc": 0.7973333333333333, "ece": 0.05238969581325846, "nll": 0.57169109582901}, "test": {"acc": 0.6940515119226953, "ece": 0.12985646970142767, "nll": 1.230696201324463, "BA_seen": 0.8036195655559997, "ece_seen": 0.047622525609111926, "BA_unseen": 0.23775531662598734, "ece_unseen": 0.5815273472726317, "DSG": 0.5658642489300123}, "recall_unseen_per_species": {"0": 0.2604166666666667, "1": 0.11217183770883055, "2": 0.017857142857142856, "3": 0.007334963325183374, "4": 0.04835164835164835, "5": 0.0, "6": 0.9558823529411765, "7": 0.6161616161616161, "8": 0.12162162162162163}}

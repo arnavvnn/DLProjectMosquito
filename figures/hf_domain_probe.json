@@ -1,0 +1,7 @@
+{
+  "n_clips": 680,
+  "n_domains": 5,
+  "domain_acc_h_fg": 0.813235294117647,
+  "domain_acc_h_bg": 0.9720588235294118,
+  "mean_abs_cos_fg_bg": 0.7752905488014221
+}
