@@ -16,7 +16,7 @@ Across **~150+ controlled HPC runs** (with strict no-test-leakage discipline, re
 |---|---|---|---|---|
 | **Task 1a — HumBugDB Detection (100% labels, Test B)** | Kiskin et al. Bayesian CNN: **0.749 PR / 0.770 ROC** | LoRA AST H0: `0.909 PR / 0.913 ROC` | **HF-AST (`hf_det_nocf`, 3 seeds):** **`0.924 PR / 0.939 ROC`** (`0.966` Test A) | **+17.5 PR / +16.9 ROC** vs published; **+0.0276 ROC** `[+0.0046, +0.0577]` vs H0 (sig., 3/3 seeds); **+0.8307** at −10 dB w/ CF |
 | **Task 1b — HumBugDB Semi-Supervised (ONLY 30% labels, Test B)** | FixMatch 30%: `0.919 PR / 0.922 ROC`<br>FlexMatch 30%: `0.923 PR / 0.928 ROC` | Unweighted KL 30%: `0.927 PR / 0.933 ROC` | **HF-AST SSL (`hf_ssl30_nocf`):** **`0.938 PR / 0.949 ROC`** (peak **`0.943 PR / 0.952 ROC`**, raw ECE `0.090`) | **ALL-TIME RECORD!** Beats **100%-label H0** by **+0.0354 PR** `[+0.0128, +0.0620]` & **+0.0440 ROC** `[+0.0178, +0.0745]`, beats FixMatch (`+0.0115`), beats KL 30% (`+0.0079 ROC`, all sig.!) |
-| **Task 2 — BioDCASE 2026 CD-MSC Species (Unseen Domains, `BA_unseen`)** | Official MTRCNN (2026): `0.185`<br>Gong et al. Oct 2026 Fine-Tune: `0.215`<br>Boneš & Marolt DANN-AST (hidden): `0.268`<br>**Gong et al. Oct 2026 Frozen Perch+MMD: `0.299`**<br>BioDCASE 2026 Champion (Perch 2.0): `0.313` | LoRA AST H0: `0.234`<br>Frozen AST: `0.264`<br>Frozen L12 AST+MMD: `0.278` | **Multi-Layer Wingbeat AST + SS-DNE + MMD (+ SupCon), 5 seeds:** **`0.308 ± 0.008`** (**5-seed ensemble `0.311`**, `BA_seen 0.760`) | **+12.3 pts** vs official baseline, **+3.1 pts (>5σ)** vs AST+MMD, **beats Gong et al. Oct 2026 (`0.299`) using AudioSet AST alone**, slashes domain leakage **95.6% → 77.7%**! |
+| **Task 2 — BioDCASE 2026 CD-MSC Species (Dev Test Unseen Domains, `BA_unseen`)** | Hou et al. MTRCNN (`arXiv:2603.20118`): `0.175` paper / `0.185` repo<br>Gong et al. (`arXiv:2610.09737`) Fine-Tune: `0.215`<br>Gong et al. Frozen BEATs: `0.259`<br>**Gong et al. Frozen Perch+MMD: `0.299`** (`0.308` ens)<br>**Gong et al. Frozen Perch Composite: `0.307`** (`0.313` ens)<br>*(Hidden eval ref — Shestakov_JKU Champion, Perch 2.0: `0.318` base / `0.362` gated)* | LoRA AST H0: `0.234`<br>Frozen AST: `0.264`<br>Frozen L12 AST+MMD: `0.278` | **Multi-Layer Wingbeat AST + SS-DNE + MMD (+ SupCon), 5 seeds:** **`0.308 ± 0.008`** (**5-seed ensemble `0.311`**, `BA_seen 0.760`) | **+12.3 to +13.3 pts** vs official baseline, **+3.1 pts (>5σ)** vs AST+MMD, **beats Gong et al. Perch+MMD (`0.299`) & matches Perch full composite (`0.307`) on the dev split using AudioSet AST alone**, slashes domain leakage **95.6% → 77.7%**! |
 
 ---
 
@@ -25,7 +25,7 @@ Across **~150+ controlled HPC runs** (with strict no-test-leakage discipline, re
 ### Act 1: What Is the Real Problem? (First-Principles Physics)
 Mosquitoes transmit malaria, dengue, and Zika, and every species has a distinct **wingbeat sound** (fundamental pitch $f_0 \approx 250\text{–}700\text{ Hz}$ plus crisp integer harmonics $2f_0, 3f_0, 4f_0$ up to ~3 kHz). Cheap smartphones can record these sounds, **but deep learning models fail dramatically outside the exact lab/phone they trained on:**
 - On **HumBugDB Detection**, published Bayesian CNNs drop from **0.98 PR-AUC** on familiar recordings to **0.749 PR-AUC / 0.770 ROC-AUC** on Test B (a quiet unseen UK cage recorded on an 8 kHz phone).
-- On **BioDCASE 2026 CD-MSC Species**, the official MTRCNN baseline collapses from **0.879** balanced accuracy on seen labs to **0.185** on unseen labs!
+- On **BioDCASE 2026 CD-MSC Species**, the official MTRCNN baseline collapses from **0.881** (paper; `0.879` repo) balanced accuracy on seen labs to **0.175** (paper; `0.185` repo) on unseen labs!
 
 **Why?** Think of what a 2-second spectrogram (`128 frequency bins × 192 time frames`) actually looks like:
 - The **mosquito** is just **3 to 5 razor-thin horizontal stripes** ($f_0, 2f_0, 3f_0$), occupying **less than 10% of the image**.
@@ -47,7 +47,7 @@ Before arriving at our final breakthroughs, we pre-registered and rigorously tes
    - *Why it failed:* 99.4% of CD-MSC training clips come from one lab (Domain D5). Unconstrained LoRA memorized D5's background/microphone signature (`BA_seen` jumped `0.661 → 0.806`) while hurting unseen domains (`0.264 → 0.234`) — reproducing **Gong et al. (Oct 2026, `arXiv:2610.09737`)**.
 4. **Attempt 4 — Off-the-Shelf Audio Tricks (`Freq-MixStyle` `0.887`, `Tent TTA` `−0.01` to `−0.03`, Adversarial GRL instability on CD-MSC):**
    - `Freq-MixStyle` normalized across **time** (`f.mean(1)`), which accidentally **erased steady horizontal mosquito wingbeat tones**!
-   - End-to-end adversarial Gradient Reversal (`GRL`) on CD-MSC reached `0.3018` on a lucky seed (`s0`), but swung wildly across seeds (`0.2452`, `0.2556` → `0.268 ± 0.030`), echoing **Boneš & Marolt (BioDCASE 2026)**'s DANN-AST instability.
+   - End-to-end adversarial Gradient Reversal (`GRL`) on CD-MSC reached `0.3018` on a lucky seed (`s0`), but swung wildly across seeds (`0.2452`, `0.2556` → `0.268 ± 0.030`), confirming classic adversarial min-max instability under extreme single-domain imbalance.
 
 ---
 
@@ -91,7 +91,7 @@ Standard AST feeds raw log-mel spectrograms into 12 transformer blocks, reads on
 Why do unseen-domain species like `An. gambiae` and `An. arabiensis` (which only train in Lab D5, tested in Lab D1) collapse under standard classifiers? Because **Lab D5 and Lab D1 are separated by a huge constant shift vector** ($\mu_{D1} - \mu_{D5}$) in AST's embedding space, AND **42% of AST's 216 patches sit outside the wingbeat band** (row `f=0` <320 Hz = mic rumble; rows `f=8..11` >3 kHz = empty/alias above 8 kHz Nyquist).
 
 Our **3-step, closed-form geometric solution** requires **ZERO test-time domain labels** and **ZERO test-set tuning**:
-1. **Multi-Layer Wingbeat-Band Pooling (Layers 6–12, patch rows `f=1..7`):** Combine middle-to-late AST layers (preserving fine $f_0$ harmonics) while dropping the 42% off-band nuisance patches (`f=0` and `f=8..11`, matching Saha & Elcheson 2026 inside AST's patch grid).
+1. **Multi-Layer Wingbeat-Band Pooling (Layers 6–12, patch rows `f=1..7`):** Combine middle-to-late AST layers (preserving fine $f_0$ harmonics) while dropping the 42% off-band nuisance patches (`f=0` <320 Hz mic/room rumble and `f=8..11` >3 kHz empty/alias above the mosquito wingbeat harmonic band).
 2. **Same-Species Cross-Domain Nuisance Eraser (`SS-DNE`):**
    - Look at the 6 training species recorded across **multiple** labs (e.g., `Ae. aegypti` in Lab D1, D4, D5). Subtract each lab's mean embedding from that species' mean:
      $$\Delta_{s, d} = \bar{e}_{s, d} - \bar{e}_s$$
@@ -109,7 +109,7 @@ Our **3-step, closed-form geometric solution** requires **ZERO test-time domain 
 
 | Method | Label % | Seeds | Test B PR-AUC (Primary) | Test B ROC-AUC | Test B Raw ECE | Test A PR-AUC | Sweep −10 dB |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Kiskin et al. (NeurIPS 2021) Bayesian ResNet18 | 100% | pub. | 0.749 | 0.770 | — | 0.981 | — |
+| Kiskin et al. (NeurIPS 2021, `arXiv:2110.07607`) BNN-ResNet18 (Feat. B / A) | 100% | pub. | 0.749 *(ResNet50: 0.750)* | 0.770 *(ResNet50: 0.76)* | — | ~0.980 *(0.981 ROC)* | — |
 | Our CNN Reproduction | 100% | 3 | 0.754 ± 0.036 | — | — | — | — |
 | AST Clean Only (no noise mixing) | 100% | 3 | 0.816 ± 0.016 | 0.817 ± 0.021 | 0.222 | 0.968 | — |
 | Frozen AST + Head (H0) | 100% | 3 | 0.856 ± 0.006 | 0.888 ± 0.008 | 0.173 | 0.972 | — |
@@ -143,25 +143,28 @@ Our **3-step, closed-form geometric solution** requires **ZERO test-time domain 
 
 ### 2. Task 2 — BioDCASE 2026 CD-MSC Cross-Domain Species Classification (9 Species, 5 Domains)
 
-#### 2.1 Comparison Against 2026 State-of-the-Art
+#### 2.1 Comparison Against 2026 State-of-the-Art (Dev Test Split — Apples-to-Apples)
 
-| Method | Source / Year | `BA_unseen` (Primary) | `BA_seen` | Domain Shift Gap (`DSG`) | Domain Leakage (`dom_acc`) |
+> **Split Discipline Note:** Our models, Hou et al. (`arXiv:2603.20118`), and Gong et al. (`arXiv:2610.09737`) are all evaluated on the official **BioDCASE 2026 CD-MSC Development Test split** (`Development_data/Test_ids.txt`, 27,217 clips). Separate **hidden-eval** challenge leaderboard numbers (which are NOT directly comparable to the dev split) are listed below the table for reference only.
+
+| Method (All Evaluated on Official Dev Test Split) | Source / Year | `BA_unseen` (Primary) | `BA_seen` | Domain Shift Gap (`DSG`) | Domain Leakage (`dom_acc`) |
 |---|---|---:|---:|---:|---:|
-| Official MTRCNN Baseline (10 seeds) | Hou et al., BioDCASE 2026 (`arXiv:2603.20118`) | 0.185 ± 0.014 | 0.879 | 0.694 | — |
-| Fine-Tuned Foundation Model | Gong et al., Oct 2026 (`arXiv:2610.09737`) | 0.215 ± 0.022 | — | — | — |
+| Official MTRCNN Baseline (10 seeds, paper / GitHub repo) | Hou et al., BioDCASE 2026 (`arXiv:2603.20118`) | 0.175 ± 0.020 *(repo 0.185 ± 0.014)* | 0.881 *(repo 0.879)* | 0.706 *(repo 0.694)* | — |
+| Fine-Tuned Perch 2.0 (`DG-distill`, 5 seeds) | Gong et al., Oct 2026 (`arXiv:2610.09737`) | 0.215 ± 0.022 | — | — | — |
 | Our Old Standard LoRA AST (`sp_h0`, 3 seeds) | Our Project (21 Nov) | 0.234 ± 0.004 | 0.806 | 0.572 | — |
+| Frozen Perch 2.0 Linear Probe | Gong et al., Oct 2026 (`arXiv:2610.09737`) | 0.241 | — | — | — |
 | Frozen AST Layer-12 Linear Probe | Our Baseline | 0.241 | 0.707 | 0.466 | 95.6% |
-| Frozen BEATs Composite | BioDCASE 2026 | 0.259 | — | — | — |
+| Frozen BEATs Full Composite | Gong et al., Oct 2026 (`arXiv:2610.09737`) | 0.259 ± 0.009 | — | — | — |
 | Our Old Frozen AST + Head (3 seeds) | Our Project (21 Nov) | 0.264 ± 0.003 | 0.661 | 0.397 | — |
 | Our End-to-End Dual-Bucket HF-AST (3 seeds; peak `0.302`) | **Ours (New)** | 0.268 ± 0.030 | 0.751 | 0.483 | — |
-| DANN-AST (Full Fine-Tuning, hidden eval) | Boneš & Marolt, BioDCASE 2026 | 0.268 | — | — | — |
 | Frozen Layer-12 AST + All-Domain MMD (5 seeds) | Gong-style AST Baseline | 0.278 ± 0.009 | 0.747 | 0.469 | 95.6% |
-| **Frozen Perch + MMD (2026 SOTA Paper)** | **Gong et al., Oct 2026 (`arXiv:2610.09737`)** | **0.299 ± 0.006** | — | — | — |
+| **Frozen Perch 2.0 + RP + MMD-only** | **Gong et al., Oct 2026 (`arXiv:2610.09737`)** | **0.299 ± 0.006** *(ens 0.308)* | — | — | — |
 | **Ours: Multi-Layer Wingbeat AST + SS-DNE + MMD (5 seeds)** | **Ours (New — AudioSet AST only!)** | **0.3052 ± 0.0052** | **0.761** | **0.456** | **77.7%** |
+| **Frozen Perch 2.0 + RP + Full Composite** | **Gong et al., Oct 2026 (`arXiv:2610.09737`)** | **0.307 ± 0.014** *(ens 0.313)* | — | — | — |
 | **Ours: Multi-Layer Wingbeat AST + SS-DNE + MMD + SupCon (5 seeds)** | **Ours (New — AudioSet AST only!)** | **0.3083 ± 0.0076** | **0.760** | **0.451** | **77.7%** |
 | **Ours: 5-Seed Ensemble (SS-DNE + MMD + SupCon)** | **Ours (New — AudioSet AST only!)** | **0.3110** | — | — | **77.7%** |
-| BioDCASE 2026 13-Team Champion (Perch 2.0 + 3-Loss Ensemble) | Shestakov_JKU, BioDCASE 2026 (hidden) | 0.313 | — | — | — |
-| DANN-AST (Full Fine-Tuning, dev test) | Boneš & Marolt, BioDCASE 2026 (dev) | 0.314 | — | — | — |
+
+*Separate Hidden-Eval Challenge Reference (not directly comparable to dev test above):* **Shestakov_JKU** (Gstöttenbauer, Ushakov & Shestakov, BioDCASE 2026 Task 5 Champion; frozen Perch 2.0 + rich probe + MMD/CORAL/SupCon + 3-feature agreement gate) achieved **`0.318`** (single-modal champion base) and **`0.362`** (deployed hidden-eval system with 3-feature agreement gate), as reported in Gong et al. (`arXiv:2610.09737`).
 
 #### 2.2 5-Seed Controlled Factorial Ablation (Proving the Exact Synergy!)
 
@@ -186,10 +189,10 @@ Our **3-step, closed-form geometric solution** requires **ZERO test-time domain 
 
 | 2026 Research Paper | Field & Key Contribution | How Our Work Connects & Advances It |
 |---|---|---|
-| **Hou et al. (`arXiv:2603.20118`, BioDCASE 2026)** | Established CD-MSC 9-species / 5-domain benchmark (`MTRCNN BA_unseen = 0.185`). | We beat the official baseline by **+12.3 points** (`0.308` mean / `0.311` ens). |
-| **Gong et al. (`arXiv:2610.09737`, Oct 2026)** | Showed fine-tuning hurts CD-MSC (`0.215`); frozen Perch + MMD reaches `0.299`. | We confirm why unconstrained LoRA fails (`0.234`), and beat their `0.299` **using AudioSet AST alone** (`0.308`) by adding Multi-Layer Wingbeat-Band pooling + `SS-DNE`. |
-| **Boneš & Marolt (BioDCASE 2026, DANN-AST)** | Full fine-tuning AST + domain adversary (`0.268` hidden / `0.314` dev; overfits after epoch 7). | Our closed-form `SS-DNE` achieves **6× lower variance** (`±0.005` vs `±0.030` GRL) and beats DANN-AST hidden eval by **+4.0 pts** without full fine-tuning. |
-| **Saha & Elcheson (BioDCASE 2026, FBS-Mix)** | Found `36–325 Hz` is condition-dominated and `361–1,360 Hz` is device-invariant. | We map this insight directly onto AST's patch grid (keeping rows `f=1..7`, dropping 42% nuisance patches) AND generalize it to learned per-patch `Patch-IRM` attention. |
+| **Hou et al. (`arXiv:2603.20118`, BioDCASE 2026)** | Established CD-MSC 9-species / 5-domain benchmark (`MTRCNN BA_unseen = 0.175` paper / `0.185` repo). | We beat the official baseline by **+12.3 to +13.3 points** (`0.308` mean / `0.311` ens) on the dev test split. |
+| **Gong et al. (`arXiv:2610.09737`, Oct 2026)** | Showed fine-tuning hurts CD-MSC (`0.215`); frozen BEATs composite `0.259`; frozen Perch 2.0 + MMD `0.299` (`0.308` ens); Perch full composite `0.307` (`0.313` ens) on dev split. | We confirm why unconstrained LoRA fails (`0.234`), and beat Perch+MMD (`0.299`) while matching Perch full composite (`0.307`) **using AudioSet AST alone** (`0.308` mean / `0.311` ens) via Multi-Layer Wingbeat-Band pooling + `SS-DNE`. |
+| **Shestakov_JKU (BioDCASE 2026 Task 5 Champion)** | Frozen Perch 2.0 + MMD/CORAL/SupCon + 3-feature agreement gate (`0.318` base / `0.362` deployed on hidden eval). | We adopt SupCon alongside MMD on scrubbed AudioSet AST embeddings (`0.305 → 0.308` dev), and note pairing `SS-DNE` with Perch 2.0 as an immediate next step. |
+| **Hou et al. DR-BioL (`arXiv:2510.00346`, Oct 2025)** | Contrastive learning + species-conditional distribution alignment for cross-domain mosquito species. | Our `SS-DNE` provides a closed-form, zero-adversary geometric complement that erases multi-lab shift directions (`95.6% → 77.7%` domain leakage) with 6× lower seed variance (`±0.005` vs `±0.030` GRL). |
 | **Miron et al. (ICASSP 2026)** & **Bioacoustic $F_0$ Probing (2026)** | Showed multi-layer attentive probing beats final-layer probes; transformers lose $F_0$ at top layers. | We prove empirically that middle AST layers (Layer 7) carry stronger harmonic cues — **and** discover that multi-layer fusion only beats Layer 12 on unseen domains *after* `SS-DNE` scrubs their extra microphone leakage (`96.6% → 77.7%`). |
 | **DACH-TIC (`arXiv:2512.16271`) & BioSEN (ICASSP 2026)** | Causal patch salience (infant cry) & harmonic-preserving bioacoustic gating. | We introduce **Oracle Local Patch-SNR (IRM) supervision** + **Self-Guided SSL Patch-IRM**, turning free synthetic mixing masks into pixel-aligned transformer patch supervision. |
 | **BirdSet (ICLR 2025), Bird-MAE (TMLR 2025), SpurAudio (May 2026)** | Documented focal-to-soundscape collapse and background shortcuts in audio transformers. | Our HumBugDB + CD-MSC pipeline directly addresses the same shortcut failure with both supervised (`HF-AST`), semi-supervised (`HF-AST SSL`), and geometric (`SS-DNE`) solutions. |

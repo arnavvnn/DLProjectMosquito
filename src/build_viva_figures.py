@@ -152,45 +152,44 @@ def make_figures(det, sp_ssdne_plus, sp_ssdne_sc, sp_runs, figs_dir):
     fig.savefig(os.path.join(figs_dir, "hf_sota_detection.png"), dpi=220)
     plt.close(fig)
 
-    # ------------------------------------------------------------------ Fig 2: Species vs 2026 SOTA
+    # ------------------------------------------------------------------ Fig 2: Species vs 2026 SOTA (Dev Test Split)
     best_sc = sp_ssdne_sc["L6_12_SSDNE_mmd10_sc02"]
     best_base = sp_ssdne_plus["G_ML_wb_SSDNE_mmd"]
     sp_items = [
-        ("Hou et al. (BioDCASE 2026)\nOfficial MTRCNN Baseline", 0.185, 0.014, "#7f8c8d"),
-        ("Gong et al. (Oct 2026, arXiv:2610.09737)\nFine-Tuned Foundation Model", 0.215, 0.022, "#e67e22"),
+        ("Hou et al. (BioDCASE 2026, arXiv:2603.20118)\nOfficial MTRCNN Baseline (paper; repo 0.185)", 0.175, 0.020, "#7f8c8d"),
+        ("Gong et al. (Oct 2026, arXiv:2610.09737)\nFine-Tuned Perch 2.0 (DG-distill)", 0.215, 0.022, "#e67e22"),
         ("Our Old Standard LoRA AST (H0)", 0.234, 0.004, "#e74c3c"),
-        ("Our Frozen AST Layer-12 Linear Probe", 0.241, 0.0, "#5dade2"),
-        ("Frozen BEATs Composite (BioDCASE 2026)", 0.259, 0.0, "#f39c12"),
+        ("Gong et al. (Oct 2026) Frozen Perch 2.0 Linear\n(same as Our Frozen AST L12 Linear: 0.241)", 0.241, 0.0, "#5dade2"),
+        ("Gong et al. (Oct 2026, arXiv:2610.09737)\nFrozen BEATs Full Composite", 0.259, 0.009, "#f39c12"),
         ("Our Old Frozen AST + Head", 0.264, 0.003, "#3498db"),
         ("Our End-to-End Dual-Bucket HF-AST (3 seeds)", float(np.mean([sp_runs[f"hf_sp_db_nodur_s{s}"]["test"]["BA_unseen"] for s in (0, 1, 2)])), float(np.std([sp_runs[f"hf_sp_db_nodur_s{s}"]["test"]["BA_unseen"] for s in (0, 1, 2)], ddof=1)), "#2980b9"),
-        ("Boneš & Marolt (BioDCASE 2026)\nDANN-AST (hidden eval)", 0.268, 0.0, "#d35400"),
         ("Frozen Layer-12 AST + All-Domain MMD (5 seeds)", sp_ssdne_plus["A_L12_all_mmd"]["BA_unseen_mean"], sp_ssdne_plus["A_L12_all_mmd"]["BA_unseen_sd"], "#5499c7"),
-        ("Gong et al. (Oct 2026, arXiv:2610.09737)\nFrozen Perch + MMD [2026 SOTA Paper]", 0.299, 0.006, "#f39c12"),
+        ("Gong et al. (Oct 2026, arXiv:2610.09737)\nFrozen Perch 2.0 + MMD (dev per-seed; ens 0.308)", 0.299, 0.006, "#f39c12"),
         ("Ours: Multi-Layer Wingbeat AST + SS-DNE + MMD\n(5-seed mean, AudioSet AST only)", best_base["BA_unseen_mean"], best_base["BA_unseen_sd"], "#27ae60"),
+        ("Gong et al. (Oct 2026, arXiv:2610.09737)\nFrozen Perch 2.0 Full Composite (dev per-seed)", 0.307, 0.014, "#d35400"),
         ("Ours: Multi-Layer Wingbeat AST + SS-DNE + MMD + SupCon\n(5-seed mean, AudioSet AST only)", best_sc["BA_unseen_mean"], best_sc["BA_unseen_sd"], "#1e8449"),
         ("Ours: 5-Seed Ensemble (SS-DNE + MMD + SupCon)", best_sc["BA_unseen_ens5"], 0.0, "#145a32"),
-        ("Shestakov_JKU (BioDCASE 2026 Champion)\nFrozen Perch 2.0 + 3-Loss Ensemble [hidden]", 0.313, 0.0, "#8e44ad"),
-        ("Boneš & Marolt (BioDCASE 2026)\nDANN-AST (dev test, full fine-tune)", 0.314, 0.0, "#9b59b6"),
+        ("Gong et al. (Oct 2026, arXiv:2610.09737)\nFrozen Perch 2.0 Full Composite (seed-ensemble)", 0.313, 0.0, "#8e44ad"),
     ]
-    fig, ax = plt.subplots(figsize=(11.2, 6.8), constrained_layout=True)
+    fig, ax = plt.subplots(figsize=(11.4, 6.8), constrained_layout=True)
     y = np.arange(len(sp_items))
     vals = [r[1] for r in sp_items]
     sds = [r[2] for r in sp_items]
     cols = [r[3] for r in sp_items]
     bars = ax.barh(y, vals, xerr=[s if s > 0 else np.nan for s in sds], color=cols, edgecolor="black", linewidth=0.5, capsize=3)
     ax.set_yticks(y)
-    ax.set_yticklabels([r[0] for r in sp_items], fontsize=8.5)
+    ax.set_yticklabels([r[0] for r in sp_items], fontsize=8.4)
     ax.invert_yaxis()
-    ax.set_xlim(0.15, 0.355)
-    ax.set_xlabel("BioDCASE 2026 CD-MSC Balanced Accuracy on Unseen Domains (BA_unseen)", fontweight="bold")
-    ax.set_title("Task 2 — Cross-Domain Mosquito Species Classification vs 2026 State-of-the-Art", fontsize=11.5, fontweight="bold")
-    ax.axvline(0.185, color="#7f8c8d", linestyle="--", linewidth=1, alpha=0.7)
-    ax.axvline(0.299, color="#f39c12", linestyle=":", linewidth=1.4, label="Gong et al. Oct 2026 (Perch + MMD = 0.299)")
-    ax.axvline(0.313, color="#8e44ad", linestyle=":", linewidth=1.4, label="BioDCASE 2026 Champion (Perch 2.0 = 0.313)")
+    ax.set_xlim(0.14, 0.355)
+    ax.set_xlabel("BioDCASE 2026 CD-MSC Dev Test Balanced Accuracy on Unseen Domains (BA_unseen)", fontweight="bold")
+    ax.set_title("Task 2 — Cross-Domain Mosquito Species vs 2026 SOTA (All on Official Dev Test Split)", fontsize=11.2, fontweight="bold")
+    ax.axvline(0.175, color="#7f8c8d", linestyle="--", linewidth=1, alpha=0.7)
+    ax.axvline(0.299, color="#f39c12", linestyle=":", linewidth=1.4, label="Gong et al. Oct 2026 Perch+MMD (0.299)")
+    ax.axvline(0.313, color="#8e44ad", linestyle=":", linewidth=1.4, label="Gong et al. Oct 2026 Perch Full Composite Ens (0.313)")
     for i, (v, s) in enumerate(zip(vals, sds)):
         txt = f"{v:.3f}±{s:.3f}" if s > 0 else f"{v:.3f}"
         ax.text(v + s + 0.004, i, txt, va="center", fontsize=8, fontweight="bold")
-    ax.legend(loc="upper right", frameon=True, fontsize=8.5)
+    ax.legend(loc="upper right", frameon=True, fontsize=8.2)
     fig.savefig(os.path.join(figs_dir, "hf_sota_species.png"), dpi=220)
     plt.close(fig)
 

@@ -108,6 +108,103 @@ def grad_reverse(x, lambd=1.0):
     return _GradReverseFn.apply(x, lambd)
 
 
+class FrequencyDynamicStem(nn.Module):
+    """Frequency-Dynamic 2D Conv residual stem (inspired by Nam 2025, arXiv:2506.12785).
+
+    Standard AST patch projection applies identical 2D weights across all 128 mel bins.
+    Mosquito wingbeats (300-3000 Hz) behave very differently from <250 Hz mic rumble and
+    >3.5 kHz hiss. This tiny (~2K-param) stem predicts frequency-specific attention over
+    K=4 basis (3x5) kernels using time-pooled spectrum + learnable frequency position
+    embeddings, and adds a zero-initialized residual so step-0 is identical to pretrained AST.
+    """
+
+    def __init__(self, n_mels=128, k_basis=4, hidden=8):
+        super().__init__()
+        self.k_basis = k_basis
+        self.hidden = hidden
+        self.freq_pos = nn.Parameter(torch.randn(1, 16, n_mels) * 0.02)
+        self.attn = nn.Sequential(
+            nn.Conv1d(17, 16, kernel_size=5, padding=2),
+            nn.GELU(),
+            nn.Conv1d(16, k_basis, kernel_size=1),
+        )
+        self.basis_conv = nn.Conv2d(1, k_basis * hidden, kernel_size=(3, 5), padding=(1, 2))
+        self.out_proj = nn.Conv2d(hidden, 1, kernel_size=1)
+        nn.init.zeros_(self.out_proj.weight)
+        nn.init.zeros_(self.out_proj.bias)
+
+    def forward(self, feats):
+        # feats: (B, T=192, F=128)
+        x = feats.transpose(1, 2).unsqueeze(1)  # (B, 1, F=128, T=192)
+        B, _, F_bins, T_frames = x.shape
+        fp = x.mean(dim=-1)  # (B, 1, F)
+        f_in = torch.cat([fp, self.freq_pos.to(x.dtype).expand(B, -1, -1)], dim=1)  # (B, 17, F)
+        b_out = self.basis_conv(x).view(B, self.k_basis, self.hidden, F_bins, T_frames)
+        pi = F.softmax(self.attn(f_in).float(), dim=1).to(b_out.dtype)  # (B, K, F)
+        mixed = (b_out * pi.unsqueeze(2).unsqueeze(-1)).sum(dim=1)  # (B, hidden, F, T)
+        delta = self.out_proj(F.gelu(mixed))  # (B, 1, F, T)
+        return (x + delta).squeeze(1).transpose(1, 2)
+
+
+class LoopedHarmonicRefiner(nn.Module):
+    """Weight-shared looped [CLS]/foreground refinement over patch tokens
+    (inspired by LAST, Al-Tahan et al., Oct 2026, arXiv:2610.01926).
+
+    Rather than a single linear pooling pass, initializes a query from h_fg and runs
+    L weight-shared cross-attention + FFN passes over the 216 spectrogram patches
+    (biased by the Patch-Focus audibility logits) to iteratively link fundamental f0
+    and integer harmonics (2*f0, 3*f0, ...). Output projection is zero-initialized
+    so step-0 starts cleanly from HF-AST's foreground representation.
+    """
+
+    def __init__(self, dim=768, d_inner=192, n_heads=4, n_loops=3, drop=0.1):
+        super().__init__()
+        self.n_loops = n_loops
+        self.n_heads = n_heads
+        self.head_dim = d_inner // n_heads
+        self.q_in = nn.Sequential(nn.LayerNorm(dim), nn.Linear(dim, d_inner))
+        self.kv_in = nn.Sequential(nn.LayerNorm(dim), nn.Linear(dim, 2 * d_inner))
+        # Shared looped refinement block
+        self.norm_q = nn.LayerNorm(d_inner)
+        self.q_proj = nn.Linear(d_inner, d_inner)
+        self.attn_out = nn.Linear(d_inner, d_inner)
+        self.drop = nn.Dropout(drop)
+        self.norm_ffn = nn.LayerNorm(d_inner)
+        self.ffn = nn.Sequential(
+            nn.Linear(d_inner, 2 * d_inner),
+            nn.GELU(),
+            nn.Dropout(drop),
+            nn.Linear(2 * d_inner, d_inner),
+            nn.Dropout(drop),
+        )
+        self.gate_bias_scale = nn.Parameter(torch.tensor(0.5))
+        self.out_proj = nn.Sequential(nn.LayerNorm(d_inner), nn.Linear(d_inner, dim))
+        nn.init.zeros_(self.out_proj[1].weight)
+        nn.init.zeros_(self.out_proj[1].bias)
+
+    def forward(self, h_fg, tokens, gate_logits=None):
+        B, P, _ = tokens.shape
+        q = self.q_in(h_fg).unsqueeze(1)  # (B, 1, d)
+        kv = self.kv_in(tokens).chunk(2, dim=-1)
+        K = kv[0].view(B, P, self.n_heads, self.head_dim).transpose(1, 2)  # (B, H, P, hd)
+        V = kv[1].view(B, P, self.n_heads, self.head_dim).transpose(1, 2)
+        bias = None
+        if gate_logits is not None:
+            bias = self.gate_bias_scale.float() * F.logsigmoid(gate_logits.float())[:, None, None, :]  # (B, 1, 1, P)
+
+        scale = self.head_dim ** -0.5
+        for _ in range(self.n_loops):
+            qn = self.q_proj(self.norm_q(q)).view(B, 1, self.n_heads, self.head_dim).transpose(1, 2)
+            scores = torch.matmul(qn.float(), K.float().transpose(-2, -1)) * scale
+            if bias is not None:
+                scores = scores + bias
+            attn = self.drop(F.softmax(scores, dim=-1)).to(V.dtype)
+            ctx = torch.matmul(attn, V).transpose(1, 2).reshape(B, 1, -1)
+            q = q + self.drop(self.attn_out(ctx))
+            q = q + self.ffn(self.norm_ffn(q))
+        return h_fg + self.out_proj(q.squeeze(1))
+
+
 class HarmonicFocusAST(nn.Module):
     """Modular Harmonic-Focus AST supporting clean ablations of every component."""
 
@@ -127,6 +224,9 @@ class HarmonicFocusAST(nn.Module):
         cosine_head=False,
         lora_top_k=12,
         token_adapter=False,
+        use_fdy_stem=False,
+        last_loops=0,
+        use_proj=False,
     ):
         super().__init__()
         self.fe, self.ast = load_ast_short(192)
@@ -139,6 +239,9 @@ class HarmonicFocusAST(nn.Module):
         self.use_patch_focus = use_patch_focus
         self.frozen = frozen
         self.use_token_adapter = token_adapter
+        self.use_fdy_stem = use_fdy_stem
+        self.last_loops = int(last_loops)
+        self.use_proj = use_proj
 
         if full_ft:
             pass
@@ -172,6 +275,10 @@ class HarmonicFocusAST(nn.Module):
         if use_lifter:
             self.lifter_gamma = nn.Parameter(torch.tensor(0.25))
 
+        # Piece 1b: Optional Frequency-Dynamic Conv residual stem (Nam 2025)
+        if use_fdy_stem:
+            self.fdy_stem = FrequencyDynamicStem(n_mels=128, k_basis=4, hidden=8)
+
         # Piece 2a: Learnable multi-layer fusion across top n_layers transformer blocks
         if use_multilayer:
             init_w = torch.zeros(n_layers)
@@ -203,6 +310,19 @@ class HarmonicFocusAST(nn.Module):
             nn.init.zeros_(self.patch_gate[4].weight)
             nn.init.constant_(self.patch_gate[4].bias, 1.0)
 
+        # Piece 2c: Optional Looped [CLS]/Foreground Harmonic Refiner (LAST, Oct 2026)
+        if self.last_loops > 0:
+            self.loop_refiner = LoopedHarmonicRefiner(dim=768, d_inner=192, n_heads=4, n_loops=self.last_loops)
+
+        # Optional contrastive projection head (ATST-SEDv2, SMC 2026)
+        if use_proj:
+            self.proj_head = nn.Sequential(
+                nn.LayerNorm(768),
+                nn.Linear(768, 256),
+                nn.GELU(),
+                nn.Linear(256, 128),
+            )
+
         # Classification heads
         if cosine_head and n_out > 1:
             self.head = CosineHead(768, n_out)
@@ -231,13 +351,21 @@ class HarmonicFocusAST(nn.Module):
             return torch.zeros((), device=next(self.parameters()).device)
         return torch.stack(vals).mean()
 
-    def forward(self, wav, return_all=False, grl_scale=1.0):
+    def forward(self, wav, return_all=False, grl_scale=1.0, patch_keep_mask=None):
         feats = self.extract_fbank(wav)
         if self.use_lifter:
             feats = self.apply_lifter(feats)
+        if self.use_fdy_stem:
+            feats = self.fdy_stem(feats)
+        if patch_keep_mask is not None:
+            # Focus-Protected Strong Augmentation: mask selected low-focus background patches in spectrogram space
+            B = feats.shape[0]
+            m2d = patch_keep_mask.view(B, 1, 12, 18).float()
+            m_spec = F.interpolate(m2d, size=(128, 192), mode="nearest").squeeze(1).transpose(1, 2)  # (B, 192, 128)
+            feats = feats * m_spec.to(feats.dtype)
 
-        # If AST is frozen and lifter is off, run AST under no_grad for 3x faster training!
-        if self.frozen and not self.use_lifter:
+        # If AST is frozen and lifter/fdy are off, run AST under no_grad for 3x faster training!
+        if self.frozen and not self.use_lifter and not self.use_fdy_stem:
             with torch.no_grad():
                 out = self.ast(input_values=feats, output_hidden_states=self.use_multilayer)
         else:
@@ -266,11 +394,15 @@ class HarmonicFocusAST(nn.Module):
             h_fg = tokens.mean(dim=1)
             h_bg = None
 
+        if self.last_loops > 0:
+            h_fg = self.loop_refiner(h_fg, tokens, gate_logits=gate_logits)
+
         z = self.head(h_fg.to(next(self.head.parameters()).dtype)).float()
         g = self.genus(h_fg.to(self.genus.weight.dtype)).float() if self.genus is not None else None
         if return_all:
             z_dom_bg = self.dom_bg(h_bg.float()).float() if (self.dom_bg is not None and h_bg is not None) else None
             z_dom_fg = self.dom_fg(grad_reverse(h_fg.float(), grl_scale)).float() if self.dom_fg is not None else None
+            proj = self.proj_head(h_fg.float()).float() if self.use_proj else None
             return {
                 "logits": z,
                 "genus": g,
@@ -281,5 +413,6 @@ class HarmonicFocusAST(nn.Module):
                 "feats": feats,
                 "z_dom_bg": z_dom_bg,
                 "z_dom_fg": z_dom_fg,
+                "proj": proj,
             }
         return z, g, h_fg

@@ -1,0 +1,6 @@
+# Google Colab Pro Half (5 runs, HumBugDB-only): Focus-Protect Aug + LAST-Head + Cond-Mixup/NCE + 5% & 50% sweep
+hf_fpa_ssl30_s0	src/train_hf.py --task ssl --frac 0.30 --lifter 1 --multilayer 1 --patch_focus 1 --focus_protect 1 --fp_drop 0.40 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+hf_last_ssl30_s0	src/train_hf.py --task ssl --frac 0.30 --lifter 1 --multilayer 1 --patch_focus 1 --last_loops 3 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+hf_cmix_ssl30_s0	src/train_hf.py --task ssl --frac 0.30 --lifter 1 --multilayer 1 --patch_focus 1 --cond_mixup 1 --lam_nce 0.10 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+hf_ssl5_nocf_s0	src/train_hf.py --task ssl --frac 0.05 --lifter 1 --multilayer 1 --patch_focus 1 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+hf_ssl50_nocf_s0	src/train_hf.py --task ssl --frac 0.50 --lifter 1 --multilayer 1 --patch_focus 1 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0

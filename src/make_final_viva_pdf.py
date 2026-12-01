@@ -91,7 +91,7 @@ s.append(tbl([
     ["Task &amp; Benchmark", "Published / 2026 SOTA", "Our Old Best", "Our New Novel Method", "Key Gain"],
     ["Task 1a: Detection (100% labels, HumBugDB Test B)", "Kiskin et al. CNN: 0.749 PR / 0.770 ROC", "LoRA H0: 0.909 PR / 0.913 ROC", "HF-AST (3 seeds): 0.924 PR / 0.939 ROC (0.966 Test A)", "+17.5 PR / +16.9 ROC vs pub; +0.028 ROC vs H0 (sig.)"],
     ["Task 1b: Semi-Supervised (ONLY 30% labels, Test B)", "FixMatch 0.919 / FlexMatch 0.923 PR", "KL 30%: 0.927 PR / 0.933 ROC", "HF-AST SSL: 0.938 PR / 0.949 ROC (peak 0.943 / 0.952)", "ALL-TIME RECORD! Beats 100%-label H0 by +0.035 PR / +0.044 ROC (sig.)"],
-    ["Task 2: Cross-Domain Species (BioDCASE 2026 CD-MSC)", "MTRCNN 0.185 · Gong FT 0.215 · Gong Perch+MMD 0.299 · Champ 0.313", "LoRA 0.234 · Frozen AST 0.264 · AST+MMD 0.278", "ML-Wingbeat AST + SS-DNE + MMD + SupCon (5 seeds): 0.308±0.008 (ens 0.311)", "+12.3 pts vs baseline; beats Gong Oct 2026 (0.299) using AST alone; dom leakage 95.6%→77.7%"],
+    ["Task 2: Cross-Domain Species (BioDCASE 2026 CD-MSC, Dev Test)", "MTRCNN 0.175 (repo 0.185) · Gong FT 0.215 · Perch+MMD 0.299 · Perch Comp 0.307 (ens 0.313)", "LoRA 0.234 · Frozen AST 0.264 · AST+MMD 0.278", "ML-Wingbeat AST + SS-DNE + MMD + SupCon (5 seeds): 0.308±0.008 (ens 0.311)", "+12.3–13.3 pts vs baseline; beats Gong Perch+MMD (0.299) using AST alone; dom leakage 95.6%→77.7%"],
 ], [0.22, 0.22, 0.17, 0.21, 0.18], bold_rows=(1, 2, 3), hi_rows=(1, 2, 3)))
 s.append(Spacer(1, 6))
 
@@ -163,10 +163,10 @@ s.append(fig("hf_per_species_recall.png",
 s.append(Paragraph("How Our Innovations Compare to 2026 Papers", h2_st))
 s.append(tbl([
     ["2026 Paper", "What They Did", "How We Advance It"],
-    ["Hou et al. (BioDCASE 2026, arXiv:2603.20118)", "CD-MSC benchmark & MTRCNN baseline (BA_unseen 0.185).", "Beat baseline by +12.3 pts (0.308 mean / 0.311 ens) using AudioSet AST."],
-    ["Gong et al. (Oct 2026, arXiv:2610.09737)", "Proved fine-tuning hurts (0.215); Frozen Perch+MMD = 0.299.", "Beat 0.299 with AudioSet AST alone (0.308) via Multi-Layer Wingbeat + SS-DNE."],
-    ["Boneš &amp; Marolt (BioDCASE 2026, DANN-AST)", "Full fine-tune AST + adversary (0.268 hidden; overfits ep 7).", "Closed-form SS-DNE has 6× lower seed SD (±0.005 vs ±0.030 GRL) &amp; +4.0 pts over hidden."],
-    ["Saha &amp; Elcheson (BioDCASE 2026, FBS-Mix)", "Identified 36–325 Hz as device-biased, 361–1360 Hz invariant.", "Mapped onto AST patch grid (f=1..7) + generalized to learned Patch-IRM attention."],
+    ["Hou et al. (BioDCASE 2026, arXiv:2603.20118)", "CD-MSC benchmark &amp; MTRCNN baseline (BA_unseen 0.175 paper / 0.185 repo).", "Beat baseline by +12.3–13.3 pts (0.308 mean / 0.311 ens) using AudioSet AST."],
+    ["Gong et al. (Oct 2026, arXiv:2610.09737)", "Fine-tuning hurts (0.215); Perch+MMD 0.299 (ens 0.308); Perch Comp 0.307 (ens 0.313).", "Beat Perch+MMD (0.299) &amp; matched Perch Comp (0.307) on dev using AudioSet AST alone."],
+    ["Shestakov_JKU (BioDCASE 2026 Champion)", "Frozen Perch 2.0 + MMD/CORAL/SupCon + 3-feature gate (0.318 base / 0.362 hidden).", "Adopted SupCon+MMD on scrubbed AST (0.308 dev); pairing SS-DNE + Perch 2.0 is next."],
+    ["Hou et al. DR-BioL (Oct 2025, arXiv:2510.00346)", "Contrastive learning + species-conditional alignment for mosquito species.", "Closed-form SS-DNE cuts lab leakage 95.6%→77.7% with 6× lower variance (±0.005 vs ±0.030)."],
     ["Miron et al. (ICASSP 2026) &amp; BioSEN (2026)", "Multi-layer probing &amp; harmonic-preserving bioacoustic gating.", "Showed middle AST layers need SS-DNE lab scrubbing to unlock unseen-domain gain."],
 ], [0.30, 0.33, 0.37], hi_rows=(2, 5), hi_col=HI2))
 

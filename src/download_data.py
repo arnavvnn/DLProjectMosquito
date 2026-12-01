@@ -34,7 +34,9 @@ def get(url, dst, want):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--root", required=True)
-    ap.add_argument("--keep_zips", action="store_true"); a = ap.parse_args()
+    ap.add_argument("--keep_zips", action="store_true")
+    ap.add_argument("--humbug_only", action="store_true", help="skip CD-MSC & ESC-50 (fast setup for HumBugDB SSL runs)")
+    a = ap.parse_args()
     raw = os.path.join(a.root, "data/raw"); os.makedirs(raw, exist_ok=True)
     os.environ["MOSQ_ROOT"] = a.root
     get(f"https://zenodo.org/api/records/4904800/files/{HB_CSV[0]}/content", f"{raw}/{HB_CSV[0]}", HB_CSV[1])
@@ -45,18 +47,19 @@ def main():
         get(f"https://zenodo.org/api/records/4904800/files/{name}/content", dst, m)
         subprocess.run([sys.executable, os.path.join(here, "extract_humbug.py"), dst], check=True)
         if not a.keep_zips: os.remove(dst)
-    dst = f"{raw}/{CD[0]}"
-    get(f"https://zenodo.org/api/records/20478577/files/{CD[0]}/content", dst, CD[1])
-    with zipfile.ZipFile(dst) as z:
-        z.extractall(os.path.join(a.root, "data/cdmsc"), [n for n in z.namelist() if not n.startswith("__MACOSX")])
-    if not a.keep_zips: os.remove(dst)
-    esc = os.path.join(a.root, "data/esc50/repo")
-    if not os.path.exists(esc):
-        subprocess.run(["git", "clone", "--depth", "1", "https://github.com/karolpiczak/ESC-50", esc], check=True)
-    import pandas as pd
-    m = pd.read_csv(f"{esc}/meta/esc50.csv"); m = m[m.category != "insects"]
-    pd.DataFrame({"path": esc + "/audio/" + m.filename, "label": 0, "category": m.category, "fold": m.fold}) \
-        .to_parquet(os.path.join(a.root, "data/esc50_bg.parquet"))
+    if not a.humbug_only:
+        dst = f"{raw}/{CD[0]}"
+        get(f"https://zenodo.org/api/records/20478577/files/{CD[0]}/content", dst, CD[1])
+        with zipfile.ZipFile(dst) as z:
+            z.extractall(os.path.join(a.root, "data/cdmsc"), [n for n in z.namelist() if not n.startswith("__MACOSX")])
+        if not a.keep_zips: os.remove(dst)
+        esc = os.path.join(a.root, "data/esc50/repo")
+        if not os.path.exists(esc):
+            subprocess.run(["git", "clone", "--depth", "1", "https://github.com/karolpiczak/ESC-50", esc], check=True)
+        import pandas as pd
+        m = pd.read_csv(f"{esc}/meta/esc50.csv"); m = m[m.category != "insects"]
+        pd.DataFrame({"path": esc + "/audio/" + m.filename, "label": 0, "category": m.category, "fold": m.fold}) \
+            .to_parquet(os.path.join(a.root, "data/esc50_bg.parquet"))
     subprocess.run([sys.executable, os.path.join(here, "humbug_index.py")], check=True)
     print("all datasets ready under", a.root)
 

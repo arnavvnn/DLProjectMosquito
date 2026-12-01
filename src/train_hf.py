@@ -252,9 +252,11 @@ def main():
     # Architecture toggles
     ap.add_argument("--lifter", type=int, default=1)
     ap.add_argument("--lifter_kernel", type=int, default=17)
+    ap.add_argument("--fdy_stem", type=int, default=0, help="Frequency-Dynamic 2D Conv residual stem (Nam 2025)")
     ap.add_argument("--multilayer", type=int, default=1)
     ap.add_argument("--n_layers", type=int, default=6)
     ap.add_argument("--patch_focus", type=int, default=1)
+    ap.add_argument("--last_loops", type=int, default=0, help="LAST weight-shared looped harmonic refinement passes (e.g. 3)")
     ap.add_argument("--cosine_head", type=int, default=0)
     ap.add_argument("--token_adapter", type=int, default=0, help="lightweight residual MLP on multi-layer tokens")
     ap.add_argument("--match_dur", type=float, default=0.0, help="if >0, crop & smooth-tile all clips to this duration (e.g. 0.60s for CD-MSC)")
@@ -262,6 +264,14 @@ def main():
     ap.add_argument("--full_ft", action="store_true")
     ap.add_argument("--lora_r", type=int, default=8)
     ap.add_argument("--lora_top_k", type=int, default=12)
+
+    # 2025-2026 SSL toggles
+    ap.add_argument("--ssl_mode", choices=["kl", "sst"], default="kl", help="unlabelled SSL objective: kl (consistency) or sst (2025 self-adaptive thresholding)")
+    ap.add_argument("--sst_mom", type=float, default=0.995, help="EMA momentum for SST global/class confidence thresholds")
+    ap.add_argument("--focus_protect", type=int, default=0, help="Focus-Protected Strong Aug: mask low-focus bg patches while protecting mosquito patches")
+    ap.add_argument("--fp_drop", type=float, default=0.40, help="fraction of low-focus background patches dropped when --focus_protect 1")
+    ap.add_argument("--cond_mixup", type=int, default=0, help="ATST-SEDv2 conditional mixup on unlabelled pairs")
+    ap.add_argument("--lam_nce", type=float, default=0.0, help="InfoNCE embedding contrastive loss weight on unlabelled clean/strong pairs")
 
     # Loss weights
     ap.add_argument("--lam_kl", type=float, default=1.0)
@@ -397,15 +407,18 @@ def main():
         cosine_head=bool(a.cosine_head),
         lora_top_k=a.lora_top_k,
         token_adapter=bool(a.token_adapter),
+        use_fdy_stem=bool(a.fdy_stem),
+        last_loops=a.last_loops,
+        use_proj=(a.lam_nce > 0),
     ).to(dev)
     genus_map = torch.tensor([0, 0, 2, 1, 1, 1, 2, 1, 1], device=dev)
 
     params = [p for p in model.parameters() if p.requires_grad]
     print(
         f"task={a.task} trainable={sum(p.numel() for p in params):,} dev={dev} dtype={amp_dtype} "
-        f"lifter={a.lifter} ml={a.multilayer} pf={a.patch_focus} tok_adp={a.token_adapter} dur={a.match_dur} "
-        f"irm={a.lam_irm} cf={a.lam_cf} kl={a.lam_kl} anchor={a.lam_anchor} mmd={a.mmd} all_mmd={a.all_mmd} coral={a.coral} "
-        f"dom_bg={a.lam_dom_bg} dom_adv={a.lam_dom_adv}",
+        f"lifter={a.lifter} fdy={a.fdy_stem} ml={a.multilayer} pf={a.patch_focus} loops={a.last_loops} "
+        f"ssl={a.ssl_mode} fp={a.focus_protect} cmix={a.cond_mixup} nce={a.lam_nce} "
+        f"irm={a.lam_irm} cf={a.lam_cf} kl={a.lam_kl} anchor={a.lam_anchor} mmd={a.mmd} all_mmd={a.all_mmd} coral={a.coral}",
         flush=True,
     )
 
@@ -419,6 +432,9 @@ def main():
         return {k: v.detach().cpu() for k, v in model.state_dict().items() if k in keep_keys}
 
     ep0, step, log = 0, 0, []
+    # SST (2025) smooth self-adaptive threshold EMA state (global + per-class [neg, pos])
+    sst_tau_g = 0.55
+    sst_p_cls = [0.55, 0.55]
     ck = f"{a.out}/ckpt.pt"
     if os.path.exists(ck):
         c = torch.load(ck, map_location=dev, weights_only=False)
@@ -428,6 +444,8 @@ def main():
         if use_scaler and "scaler" in c:
             scaler.load_state_dict(c["scaler"])
         ep0, step, log = c["epoch"] + 1, c["step"], c["log"]
+        sst_tau_g = c.get("sst_tau_g", sst_tau_g)
+        sst_p_cls = c.get("sst_p_cls", sst_p_cls)
         torch.set_rng_state(c["rng"].cpu())
         np.random.set_state(c["np_rng"])
         print(f"resumed from epoch {ep0}", flush=True)
@@ -436,7 +454,7 @@ def main():
     for ep in range(ep0, a.epochs):
         model.train()
         t0 = time.time()
-        agg, ag_irm, ag_cf = [], [], []
+        agg, ag_irm, ag_cf, ag_mask = [], [], [], []
         it_u = iter(dl_u) if dl_u is not None else None
 
         for x1, x2, x_sig, x_noi, y, s, d in dl_l:
@@ -536,7 +554,7 @@ def main():
                     # Adversarially scrub recording-domain cues out of Mosquito Bucket h_fg (GRL)
                     loss = loss + a.lam_dom_adv * F.cross_entropy(out_l["z_dom_fg"][:B], d)
 
-                # 7. Semi-supervised unlabelled branch (KL consistency + Self-Guided Patch-IRM!)
+                # 7. Semi-supervised unlabelled branch (KL / SST 2025 + Focus-Protected Aug + Cond-Mixup + InfoNCE + Patch-IRM!)
                 if it_u is not None:
                     u1, u2, u_sig, u_noi, _, _, _ = next(it_u)
                     u1, u2 = u1.to(dev), u2.to(dev)
@@ -545,18 +563,86 @@ def main():
                         zw = out_uw["logits"].float()
                         pw = torch.sigmoid(zw.squeeze(-1))
                         fg_uw = out_uw["h_fg"].float()
-                    out_us = model(u2, return_all=True)
+                        ap_uw = out_uw["a_p"].float() if out_uw["a_p"] is not None else None
+                        proj_uw = out_uw["proj"].float() if out_uw["proj"] is not None else None
+
+                    # Optional Focus-Protected Strong Augmentation (Sept 2026 Dual-Domain idea):
+                    # Mask ~40% of LOW-focus background patches while protecting HIGH-focus mosquito patches!
+                    keep_mask = None
+                    if a.focus_protect and ap_uw is not None:
+                        with torch.no_grad():
+                            is_pos_pred = (pw > 0.5)[:, None]
+                            # Protect patches with high focus on predicted mosquito clips
+                            protected = is_pos_pred & (ap_uw >= 0.35)
+                            rand_drop = torch.rand_like(ap_uw) < a.fp_drop
+                            keep_mask = (~(rand_drop & (~protected))).float()
+
+                    out_us = model(u2, return_all=True, patch_keep_mask=keep_mask)
                     zs = out_us["logits"].float()
-                    lu = kl_consistency(zw, zs, True).mean()
+
+                    if a.ssl_mode == "sst":
+                        # SST / SAT-SED (2025): smooth EMA global + per-class self-adaptive thresholding
+                        with torch.no_grad():
+                            conf = torch.maximum(pw, 1.0 - pw)
+                            pl = (pw >= 0.5).float()
+                            m_mom = a.sst_mom
+                            sst_tau_g = m_mom * sst_tau_g + (1.0 - m_mom) * float(conf.mean().item())
+                            for cls_i in (0, 1):
+                                cm = (pl == cls_i)
+                                if cm.any():
+                                    sst_p_cls[cls_i] = m_mom * sst_p_cls[cls_i] + (1.0 - m_mom) * float(conf[cm].mean().item())
+                            p_max = max(sst_p_cls[0], sst_p_cls[1], 1e-6)
+                            tau_0 = float(np.clip(sst_tau_g * (sst_p_cls[0] / p_max), 0.50, 0.95))
+                            tau_1 = float(np.clip(sst_tau_g * (sst_p_cls[1] / p_max), 0.50, 0.95))
+                            thr = torch.where(pl > 0.5, torch.full_like(pw, tau_1), torch.full_like(pw, tau_0))
+                            mask_u = (conf >= thr).float()
+                        with torch.autocast(device_type=dev.type, enabled=False):
+                            bce_u = F.binary_cross_entropy_with_logits(zs.squeeze(-1), pl, reduction="none")
+                            lu = (bce_u * mask_u).mean()
+                        ag_mask.append(float(mask_u.mean().item()))
+                    else:
+                        lu = kl_consistency(zw, zs, True).mean()
+
+                    # Optional ATST-SEDv2 Conditional Mixup on unlabelled strong views (SMC 2026)
+                    if a.cond_mixup:
+                        Bu = u2.shape[0]
+                        perm = torch.randperm(Bu, device=dev)
+                        lam_m = torch.from_numpy(np.random.beta(0.5, 0.5, size=(Bu,)).astype(np.float32)).to(dev)
+                        u2_mix = lam_m[:, None] * u2 + (1.0 - lam_m[:, None]) * u2[perm]
+                        pw_mix = (lam_m * pw + (1.0 - lam_m) * pw[perm]).clamp(1e-5, 1.0 - 1e-5).detach()
+                        out_um = model(u2_mix, return_all=True)
+                        # Conditional gate: apply mixup pseudo-label loss where clips genuinely mix
+                        is_mixed = (torch.maximum(lam_m, 1.0 - lam_m) < 0.85).float()
+                        with torch.autocast(device_type=dev.type, enabled=False):
+                            zm = out_um["logits"].float().squeeze(-1)
+                            bce_mix = F.binary_cross_entropy_with_logits(zm, pw_mix, reduction="none")
+                            if is_mixed.sum() > 0:
+                                lu = lu + 0.5 * (bce_mix * is_mixed).sum() / (is_mixed.sum() + 1e-6)
+
+                    # Optional InfoNCE embedding contrastive loss on unmixed clean/noisy pairs (ATST-SEDv2)
+                    if a.lam_nce > 0 and proj_uw is not None and out_us["proj"] is not None:
+                        with torch.autocast(device_type=dev.type, enabled=False):
+                            z_q = F.normalize(out_us["proj"].float(), dim=-1)
+                            z_k = F.normalize(proj_uw.float().detach(), dim=-1)
+                            sim = (z_q @ z_k.T) / 0.15
+                            tgt_nce = torch.arange(len(z_q), device=dev)
+                            lu = lu + a.lam_nce * F.cross_entropy(sim, tgt_nce)
 
                     if a.patch_focus and a.lam_irm > 0 and out_us["gate_logits"] is not None:
                         irm_u = compute_patch_irm(u_sig.to(dev), u_noi.to(dev))
                         with torch.autocast(device_type=dev.type, enabled=False):
                             # Soft self-guided spotlight: pw * local_IRM (mosquito -> spotlight; bg -> 0)
                             tgt_u = (pw[:, None] * irm_u).detach()
-                            lu = lu + 0.5 * a.lam_irm * F.binary_cross_entropy_with_logits(
-                                out_us["gate_logits"].float(), tgt_u
-                            )
+                            # Don't penalise dropped background patches inside focus_protect
+                            if keep_mask is not None:
+                                irm_bce = F.binary_cross_entropy_with_logits(
+                                    out_us["gate_logits"].float(), tgt_u, reduction="none"
+                                )
+                                lu = lu + 0.5 * a.lam_irm * (irm_bce * keep_mask).sum() / (keep_mask.sum() + 1e-6)
+                            else:
+                                lu = lu + 0.5 * a.lam_irm * F.binary_cross_entropy_with_logits(
+                                    out_us["gate_logits"].float(), tgt_u
+                                )
                     if a.lam_fg > 0:
                         with torch.autocast(device_type=dev.type, enabled=False):
                             lu = lu + 0.5 * a.lam_fg * (
@@ -593,6 +679,11 @@ def main():
             res["lifter_gamma"] = float(model.lifter_gamma.detach().cpu())
         if a.multilayer:
             res["layer_w"] = [round(float(x), 3) for x in F.softmax(model.layer_logits.detach().float(), dim=0).cpu()]
+        if a.ssl_mode == "sst" and ag_mask:
+            p_max = max(sst_p_cls[0], sst_p_cls[1], 1e-6)
+            res["sst_tau_neg"] = round(float(np.clip(sst_tau_g * (sst_p_cls[0] / p_max), 0.50, 0.95)), 4)
+            res["sst_tau_pos"] = round(float(np.clip(sst_tau_g * (sst_p_cls[1] / p_max), 0.50, 0.95)), 4)
+            res["sst_mask_rate"] = round(float(np.mean(ag_mask)), 4)
         if ep == a.epochs - 1 or ep % 3 == 2:
             zv, yv = eval_logits(model, make_eval_ds(tests["val"]), dev, a.workers, amp_dtype)
             res["val"] = det_report(zv, yv) if binary else sp_report(zv, yv)
@@ -607,6 +698,8 @@ def main():
                 "epoch": ep,
                 "step": step,
                 "log": log,
+                "sst_tau_g": sst_tau_g,
+                "sst_p_cls": sst_p_cls,
                 "rng": torch.get_rng_state(),
                 "np_rng": np.random.get_state(),
             }
@@ -626,6 +719,7 @@ def main():
 
     Z = {k: eval_logits(model, make_eval_ds(v), dev, a.workers, amp_dtype) for k, v in tests.items()}
     T = fit_temperature(*Z["val"], binary)
+    T = float(np.clip(T, 0.1, 20.0)) if np.isfinite(T) else 1.0
     out["temperature"] = T
     for k, (z, y) in Z.items():
         if "id" in tests[k].columns:

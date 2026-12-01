@@ -1,0 +1,7 @@
+# Plaksha HPC Half (6 runs): resumes HPC checkpoints + FDY-CRNN + SST 2025 + FDY-Stem
+hf_ssl10_nocf_s0	src/train_hf.py --task ssl --frac 0.10 --lifter 1 --multilayer 1 --patch_focus 1 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+hf_ssl30_nocf_s1	src/train_hf.py --task ssl --frac 0.30 --lifter 1 --multilayer 1 --patch_focus 1 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 1
+fdy_crnn_sup30_s0	src/train_fdy_crnn.py --task det --frac 0.30 --lifter 1 --lam_kl 1.0 --seed 0
+fdy_crnn_ssl30_s0	src/train_fdy_crnn.py --task ssl --frac 0.30 --ssl_mode kl --lifter 1 --lam_kl 1.0 --seed 0
+sst_ast30_s0	src/train_hf.py --task ssl --frac 0.30 --ssl_mode sst --lifter 0 --multilayer 0 --patch_focus 0 --lam_kl 0.0 --lam_irm 0.0 --lam_orth 0.0 --lam_fg 0.0 --lam_cf 0.0 --seed 0
+hf_fdy_ssl30_s0	src/train_hf.py --task ssl --frac 0.30 --lifter 1 --fdy_stem 1 --multilayer 1 --patch_focus 1 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0

@@ -5,9 +5,10 @@ First-principles idea (100% explainable to deep learning beginners, ZERO test-ti
   1. Multi-Layer Harmonic Representation (Miron et al., ICASSP 2026):
        Middle AST layers (layers 6..9) preserve mosquito fundamental frequency f0 & harmonics
        better than AudioSet layer 12.
-  2. Wingbeat-Band Patch Pooling (Saha & Elcheson, BioDCASE 2026):
-       In AST's (12 freq x 18 time) patch grid, row f=0 covers 20-320 Hz (condition/mic rumble)
-       and rows f=8..11 cover >3 kHz (empty/Nyquist alias). Pooling rows f=1..7 drops 42% pure-nuisance patches.
+  2. Wingbeat-Band Patch Pooling (mosquito acoustics & spectral EDA):
+       In AST's (12 freq x 18 time) patch grid, row f=0 covers 20-320 Hz (low-freq mic/room rumble)
+       and rows f=8..11 cover >3 kHz (empty/Nyquist alias above mosquito wingbeat harmonics).
+       Pooling rows f=1..7 drops 42% pure-nuisance patches.
   3. Same-Species Cross-Domain Nuisance Eraser (SS-DNE):
        For every training species s recorded in >=2 training domains, subtract its species mean:
            Delta_{s,d} = mean(e_{s,d}) - mean(e_s)

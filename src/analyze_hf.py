@@ -31,16 +31,15 @@ SOTA_DET = [
 ]
 
 SOTA_SPECIES = [
-    ("Hou et al. (BioDCASE 2026) Official MTRCNN Baseline", 0.185, 0.879, "2026 Benchmark"),
-    ("Gong et al. (Oct 2026, arXiv:2610.09737) Fine-Tuned", 0.215, None, "2026 Paper"),
-    ("Our Standard LoRA AST (H0, fp16)", 0.234, 0.806, "Our Baseline"),
-    ("Our LoRA AST + MMD 0.1", 0.255, None, "Our Baseline"),
-    ("Frozen BEATs Composite (BioDCASE 2026)", 0.259, None, "2026 Paper"),
-    ("Our Frozen AST + Linear Head", 0.264, 0.661, "Our Baseline"),
-    ("Boneš & Marolt (BioDCASE 2026) DANN-AST (hidden)", 0.268, None, "2026 Challenge"),
-    ("Gong et al. (Oct 2026) Frozen Perch + MMD", 0.299, None, "2026 Paper"),
-    ("Shestakov_JKU (BioDCASE 2026 Champion, hidden)", 0.313, None, "2026 Champion"),
-    ("Boneš & Marolt (BioDCASE 2026) DANN-AST (dev)", 0.314, None, "2026 Challenge"),
+    ("Hou et al. (BioDCASE 2026, arXiv:2603.20118) MTRCNN (paper / repo 0.185)", 0.175, 0.881, "2026 Benchmark (dev)"),
+    ("Gong et al. (Oct 2026, arXiv:2610.09737) Fine-Tuned Perch 2.0", 0.215, None, "2026 Paper (dev)"),
+    ("Our Standard LoRA AST (H0, fp16)", 0.234, 0.806, "Our Baseline (dev)"),
+    ("Gong et al. (Oct 2026) Frozen Perch 2.0 Linear Probe", 0.241, None, "2026 Paper (dev)"),
+    ("Our LoRA AST + MMD 0.1", 0.255, None, "Our Baseline (dev)"),
+    ("Gong et al. (Oct 2026, arXiv:2610.09737) Frozen BEATs Composite", 0.259, None, "2026 Paper (dev)"),
+    ("Our Frozen AST + Linear Head", 0.264, 0.661, "Our Baseline (dev)"),
+    ("Gong et al. (Oct 2026) Frozen Perch 2.0 + MMD (ens 0.308)", 0.299, None, "2026 Paper (dev)"),
+    ("Gong et al. (Oct 2026) Frozen Perch 2.0 Full Composite (ens 0.313)", 0.307, None, "2026 Paper (dev)"),
 ]
 
 
