@@ -1,8 +1,9 @@
 # Harmonic-Focus AST & Same-Species Nuisance Erasure for Noise- and Domain-Robust Mosquito Audio Classification
 
-> **Start here for the complete beginner-friendly story, 2026 SOTA tables, figures, and Viva Q&As:**
-> - **Full Guide (Markdown):** [`results/FINAL_STORY_AND_VIVA_GUIDE.md`](results/FINAL_STORY_AND_VIVA_GUIDE.md)
-> - **Executive Visual PDF (5 pages, all 6 figures):** [`results/FINAL_STORY_AND_VIVA_GUIDE.pdf`](results/FINAL_STORY_AND_VIVA_GUIDE.pdf)
+> **Start here:**
+> - **Latest Project Handoff (Dec 1, 2026 — all new 2025–2026 SSL/arch results, active HPC queue & next steps):** [`HANDOFF.md`](HANDOFF.md)
+> - **Full Story, Verified 2026 SOTA Tables & Viva Guide (Markdown):** [`results/FINAL_STORY_AND_VIVA_GUIDE.md`](results/FINAL_STORY_AND_VIVA_GUIDE.md)
+> - **Executive Visual PDF (re-generate after Phase 2 finishes):** [`results/FINAL_STORY_AND_VIVA_GUIDE.pdf`](results/FINAL_STORY_AND_VIVA_GUIDE.pdf)
 
 Undergraduate Deep Learning course project (Plaksha University, Nov 2026). We cover **both** mosquito acoustic tasks across **all three datasets** (**HumBugDB**, **BioDCASE 2026 Task 5 CD-MSC**, and **ESC-50**) over **150+ controlled HPC runs**.
 

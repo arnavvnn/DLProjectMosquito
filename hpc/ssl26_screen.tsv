@@ -5,3 +5,18 @@ fdy_crnn_sup30_s0	src/train_fdy_crnn.py --task det --frac 0.30 --lifter 1 --lam_
 fdy_crnn_ssl30_s0	src/train_fdy_crnn.py --task ssl --frac 0.30 --ssl_mode kl --lifter 1 --lam_kl 1.0 --seed 0
 sst_ast30_s0	src/train_hf.py --task ssl --frac 0.30 --ssl_mode sst --lifter 0 --multilayer 0 --patch_focus 0 --lam_kl 0.0 --lam_irm 0.0 --lam_orth 0.0 --lam_fg 0.0 --lam_cf 0.0 --seed 0
 hf_fdy_ssl30_s0	src/train_hf.py --task ssl --frac 0.30 --lifter 1 --fdy_stem 1 --multilayer 1 --patch_focus 1 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+# Google Colab Pro Half (5 runs, HumBugDB-only): Focus-Protect Aug + LAST-Head + Cond-Mixup/NCE + 5% & 50% sweep
+hf_fpa_ssl30_s0	src/train_hf.py --task ssl --frac 0.30 --lifter 1 --multilayer 1 --patch_focus 1 --focus_protect 1 --fp_drop 0.40 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+hf_last_ssl30_s0	src/train_hf.py --task ssl --frac 0.30 --lifter 1 --multilayer 1 --patch_focus 1 --last_loops 3 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+hf_cmix_ssl30_s0	src/train_hf.py --task ssl --frac 0.30 --lifter 1 --multilayer 1 --patch_focus 1 --cond_mixup 1 --lam_nce 0.10 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+hf_ssl5_nocf_s0	src/train_hf.py --task ssl --frac 0.05 --lifter 1 --multilayer 1 --patch_focus 1 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+hf_ssl50_nocf_s0	src/train_hf.py --task ssl --frac 0.50 --lifter 1 --multilayer 1 --patch_focus 1 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+# Phase 2: Multi-Seed Confirmation of Combined Winners (HF-AST v2 = FDY-Stem + Multi-Layer + Patch-IRM + LAST-Head) + SST 2025
+hf_v2_sst_ssl30_s0	src/train_hf.py --task ssl --frac 0.30 --ssl_mode sst --lifter 1 --fdy_stem 1 --multilayer 1 --patch_focus 1 --last_loops 3 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+hf_v2_kl_ssl30_s0	src/train_hf.py --task ssl --frac 0.30 --ssl_mode kl --lifter 1 --fdy_stem 1 --multilayer 1 --patch_focus 1 --last_loops 3 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 0
+sst_ast30_s1	src/train_hf.py --task ssl --frac 0.30 --ssl_mode sst --lifter 0 --multilayer 0 --patch_focus 0 --lam_kl 0.0 --lam_irm 0.0 --lam_orth 0.0 --lam_fg 0.0 --lam_cf 0.0 --seed 1
+sst_ast30_s2	src/train_hf.py --task ssl --frac 0.30 --ssl_mode sst --lifter 0 --multilayer 0 --patch_focus 0 --lam_kl 0.0 --lam_irm 0.0 --lam_orth 0.0 --lam_fg 0.0 --lam_cf 0.0 --seed 2
+hf_v2_sst_ssl30_s1	src/train_hf.py --task ssl --frac 0.30 --ssl_mode sst --lifter 1 --fdy_stem 1 --multilayer 1 --patch_focus 1 --last_loops 3 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 1
+hf_v2_sst_ssl30_s2	src/train_hf.py --task ssl --frac 0.30 --ssl_mode sst --lifter 1 --fdy_stem 1 --multilayer 1 --patch_focus 1 --last_loops 3 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 2
+hf_v2_kl_ssl30_s1	src/train_hf.py --task ssl --frac 0.30 --ssl_mode kl --lifter 1 --fdy_stem 1 --multilayer 1 --patch_focus 1 --last_loops 3 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 1
+hf_v2_kl_ssl30_s2	src/train_hf.py --task ssl --frac 0.30 --ssl_mode kl --lifter 1 --fdy_stem 1 --multilayer 1 --patch_focus 1 --last_loops 3 --lam_kl 1.0 --lam_irm 0.5 --lam_orth 0.1 --lam_fg 0.25 --lam_cf 0.0 --seed 2
