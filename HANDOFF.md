@@ -166,14 +166,11 @@ All 13 new Dec 1 runs (`final.json` + all `preds_*.npz`) are **already synced lo
 
 ---
 
-## 8. Exact Next Steps for the Next Agent (Copy-Paste Ready!)
+## 8. Final Repo Status & Optional Future Work
 
-1. **Optional (~50 min on HPC): Run seeds `1` and `2` of lean `hf_fdy_ssl30` (~2K extra params, `0.9401 PR / 0.0634 ECE` on seed 0)** to test whether `HF-AST + FDY-Stem` alone beats `HF-AST v1` (`0.9345 ± 0.008`) across all 3 seeds.
-2. **Update publication figures (`src/build_viva_figures.py`):**
-   - Add a **3-Seed 2025–2026 SSL Architecture Comparison chart** (`FDY-CRNN` vs `Sup30` vs `FixMatch` vs `FlexMatch` vs `KL30` vs `SST 2025` vs `HF-AST v2` vs `HF-AST v1`).
-   - Add a **Multi-SNR Curves figure (`−10, −5, 0, +5, +10 dB, clean`)** directly answering our professor's SNR question.
-   - Update `hf_ssl_label_curve.png` with all 5 label-percentage points (`5%, 10%, 30%, 50%, 100%`).
-3. **Update final viva guide & regenerate PDF:**
-   - Update `results/FINAL_STORY_AND_VIVA_GUIDE.md` and `src/make_final_viva_pdf.py` with the final 3-seed results, recording-level bootstraps, `FDY-CRNN` 3rd-backbone analysis, multi-SNR table, and 2025–2026 SSL literature table.
-   - Run `python3 src/make_final_viva_pdf.py . results/FINAL_STORY_AND_VIVA_GUIDE.pdf` to regenerate the clean final PDF (already updated with all verified 2026 SOTA citations!).
-   - *(Note on local macOS environment: if using Arnav's Mac, `/opt/anaconda3/bin/python3` has a NumPy 2.4.6 ABI issue with pandas/sklearn — run numpy/sklearn/matplotlib analysis on HPC `~/venvs/mosq/bin/python` and pure `reportlab+PIL` PDF generation locally.)*
+- **100% COMPLETE & PUSHED TO `origin/main`:**
+  - All **19/19 Dec 1–2 runs** (`final.json` + all `preds_*.npz` across val, testA, testB, and all 6 SNRs) synced in `results/runs/` and aggregated in `results/final_complete_metrics.json`.
+  - All **7 publication figures** regenerated and visually verified in `figures/hf_*.png` (including new `figures/hf_ssl26_arch_snr.png` & 5–100% `figures/hf_ssl_label_curve.png`).
+  - `results/FINAL_STORY_AND_VIVA_GUIDE.md`, `results/FINAL_STORY_AND_VIVA_GUIDE.pdf` (6 pages, all 7 figures), `README.md`, and `HANDOFF.md` are **all 100% synced** with verified 2026 SOTA citations, 3-seed paired bootstraps, 6-SNR tables, and 12 Viva Q&As.
+- **Optional (~50 min on HPC, only if desired):** Run seeds `1` and `2` of lean `hf_fdy_ssl30` (~2K extra params, `0.9401 PR / 0.0634 ECE` on seed 0) to test whether `HF-AST + FDY-Stem` alone beats `HF-AST v1` (`0.9345 ± 0.008`) across all 3 seeds.
+- *(Note on local macOS environment: if using Arnav's Mac, `/opt/anaconda3/bin/python3` has a NumPy 2.4.6 ABI issue with pandas/sklearn — run numpy/sklearn/matplotlib analysis on HPC `~/venvs/mosq/bin/python` and pure `reportlab+PIL` PDF generation locally.)*

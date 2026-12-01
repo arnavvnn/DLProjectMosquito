@@ -48,6 +48,9 @@ def agg_det(runs):
         "m10": [d["sweep"]["-10"]["pr_auc"] for d in runs.values()],
         "m5": [d["sweep"]["-5"]["pr_auc"] for d in runs.values()],
         "z0": [d["sweep"]["0"]["pr_auc"] for d in runs.values()],
+        "p5": [d["sweep"]["5"]["pr_auc"] for d in runs.values()],
+        "p10": [d["sweep"]["10"]["pr_auc"] for d in runs.values()],
+        "clean": [d["sweep"]["clean"]["pr_auc"] for d in runs.values()],
     }
     res = {"n": len(runs), "seeds": sorted(runs.keys())}
     for k, v in vals.items():
@@ -118,19 +121,21 @@ def make_figures(det, sp_ssdne_plus, sp_ssdne_sc, sp_runs, figs_dir):
 
     # ------------------------------------------------------------------ Fig 1: Detection Journey (PR + ROC)
     items = [
-        ("Kiskin et al. (NeurIPS 2021)\nBayesian ResNet18 [Published]", 0.749, 0.770, "#7f8c8d"),
-        ("AST Clean Only\n(No noise mixing)", 0.816, 0.817, "#95a5a6"),
-        ("Frozen AST + Head (H0)", 0.856, 0.888, "#aab7b8"),
+        ("Scratch FDY-CRNN + SSL (1.5M params, 30%)\n[3rd Backbone: 0.958 Test A, collapses on Test B]", det["fdy_crnn_ssl30"]["testB_pr_mean"], det["fdy_crnn_ssl30"]["testB_roc_mean"], "#95a5a6"),
+        ("Kiskin et al. (NeurIPS 2021)\nBayesian ResNet18 [Published, 100%]", 0.749, 0.770, "#7f8c8d"),
+        ("AST Clean Only (No noise mixing, 100%)", 0.816, 0.817, "#aab7b8"),
         ("Attempt 1: Clip-Level SNR Weighting\n(Failed: threw away sparse harmonics)", 0.865, 0.871, "#e74c3c"),
         ("Attempt 2: Noise-VAE Conditioning\n(Failed: global code leaked mosquito)", 0.895, 0.897, "#ec7063"),
-        ("Supervised LoRA AST (H0, 100% labels)", det["ssl_oracle"]["testB_pr_mean"], det["ssl_oracle"]["testB_roc_mean"], "#5dade2"),
-        ("FixMatch SSL (30% labels)", det["ssl_fixmatch"]["testB_pr_mean"], det["ssl_fixmatch"]["testB_roc_mean"], "#5499c7"),
-        ("FlexMatch SSL (30% labels)", det["ssl_flexmatch"]["testB_pr_mean"], det["ssl_flexmatch"]["testB_roc_mean"], "#2e86c1"),
-        ("Unweighted KL Consistency (30% labels)", det["ssl_klmatch"]["testB_pr_mean"], det["ssl_klmatch"]["testB_roc_mean"], "#2471a3"),
-        ("HF-AST Detection (Ours, 100% labels)", det["hf_det_nocf"]["testB_pr_mean"], det["hf_det_nocf"]["testB_roc_mean"], "#27ae60"),
-        ("HF-AST Semi-Supervised (Ours, 30% labels)", det["hf_ssl30_nocf"]["testB_pr_mean"], det["hf_ssl30_nocf"]["testB_roc_mean"], "#145a32"),
+        ("Supervised LoRA AST (H0, 100% labels, 3 seeds)", det["ssl_oracle"]["testB_pr_mean"], det["ssl_oracle"]["testB_roc_mean"], "#5dade2"),
+        ("SST / SAT-SED 2025 (Plain AST, 30%, 3 seeds)", det["sst_ast30"]["testB_pr_mean"], det["sst_ast30"]["testB_roc_mean"], "#7fb3d5"),
+        ("FixMatch 2020 (Plain AST, 30%, 3 seeds)", det["ssl_fixmatch"]["testB_pr_mean"], det["ssl_fixmatch"]["testB_roc_mean"], "#5499c7"),
+        ("FlexMatch 2021 (Plain AST, 30%, 3 seeds)", det["ssl_flexmatch"]["testB_pr_mean"], det["ssl_flexmatch"]["testB_roc_mean"], "#2e86c1"),
+        ("Unweighted KL / UDA (Plain AST, 30%, 3 seeds)", det["ssl_klmatch"]["testB_pr_mean"], det["ssl_klmatch"]["testB_roc_mean"], "#2471a3"),
+        ("HF-AST Detection (Ours, 100% labels, 3 seeds)", det["hf_det_nocf"]["testB_pr_mean"], det["hf_det_nocf"]["testB_roc_mean"], "#2ecc71"),
+        ("HF-AST v2 (FDY+LAST) + SST 2025 (30%, 3 seeds)", det["hf_v2_sst_ssl30"]["testB_pr_mean"], det["hf_v2_sst_ssl30"]["testB_roc_mean"], "#27ae60"),
+        ("HF-AST v1 Semi-Supervised (Ours, 30%, 3 seeds)", det["hf_ssl30_nocf"]["testB_pr_mean"], det["hf_ssl30_nocf"]["testB_roc_mean"], "#145a32"),
     ]
-    fig, ax = plt.subplots(figsize=(11.2, 6.2), constrained_layout=True)
+    fig, ax = plt.subplots(figsize=(11.4, 6.8), constrained_layout=True)
     y = np.arange(len(items))
     h = 0.36
     prs = [r[1] for r in items]
@@ -247,8 +252,8 @@ def make_figures(det, sp_ssdne_plus, sp_ssdne_sc, sp_runs, figs_dir):
     fig.savefig(os.path.join(figs_dir, "hf_ssdne_factorial.png"), dpi=220)
     plt.close(fig)
 
-    # ------------------------------------------------------------------ Fig 4: SSL Label-Efficiency Curve
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.7), constrained_layout=True)
+    # ------------------------------------------------------------------ Fig 4: SSL Label-Efficiency Curve (5% -> 100%)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.9), constrained_layout=True)
     fracs = [5, 10, 30, 100]
     sup_pr = [det["ssl_sup5"]["testB_pr_mean"], det["ssl_sup10"]["testB_pr_mean"], det["ssl_sup30"]["testB_pr_mean"], det["ssl_oracle"]["testB_pr_mean"]]
     kl_pr = [det["ssl_kl5"]["testB_pr_mean"], det["ssl_kl10"]["testB_pr_mean"], det["ssl_klmatch"]["testB_pr_mean"], det["ssl_klmatch100"]["testB_pr_mean"]]
@@ -256,39 +261,91 @@ def make_figures(det, sp_ssdne_plus, sp_ssdne_sc, sp_runs, figs_dir):
     kl_roc = [det["ssl_kl5"]["testB_roc_mean"], det["ssl_kl10"]["testB_roc_mean"], det["ssl_klmatch"]["testB_roc_mean"], det["ssl_klmatch100"]["testB_roc_mean"]]
 
     hf_fracs, hf_pr, hf_roc = [], [], []
-    for f_pct, key in [(10, "hf_ssl10_nocf"), (30, "hf_ssl30_nocf"), (100, "hf_det_nocf")]:
+    for f_pct, key in [(5, "hf_ssl5_nocf"), (10, "hf_ssl10_nocf"), (30, "hf_ssl30_nocf"), (50, "hf_ssl50_nocf"), (100, "hf_det_nocf")]:
         if det.get(key):
             hf_fracs.append(f_pct)
             hf_pr.append(det[key]["testB_pr_mean"])
             hf_roc.append(det[key]["testB_roc_mean"])
-    # fallback to hf_ssl10_full if hf_ssl10_nocf not finished yet
-    if 10 not in hf_fracs and det.get("hf_ssl10_full"):
-        hf_fracs.insert(0, 10)
-        hf_pr.insert(0, det["hf_ssl10_full"]["testB_pr_mean"])
-        hf_roc.insert(0, det["hf_ssl10_full"]["testB_roc_mean"])
 
-    for ax, s_v, k_v, h_v, fm_v, fl_v, ylab in [
-        (ax1, sup_pr, kl_pr, hf_pr, det["ssl_fixmatch"]["testB_pr_mean"], det["ssl_flexmatch"]["testB_pr_mean"], "Test B PR-AUC (Primary)"),
-        (ax2, sup_roc, kl_roc, hf_roc, det["ssl_fixmatch"]["testB_roc_mean"], det["ssl_flexmatch"]["testB_roc_mean"], "Test B ROC-AUC"),
+    for ax, s_v, k_v, h_v, fm_v, fl_v, sst_v, ylab in [
+        (ax1, sup_pr, kl_pr, hf_pr, det["ssl_fixmatch"]["testB_pr_mean"], det["ssl_flexmatch"]["testB_pr_mean"], det["sst_ast30"]["testB_pr_mean"], "Test B PR-AUC (Primary)"),
+        (ax2, sup_roc, kl_roc, hf_roc, det["ssl_fixmatch"]["testB_roc_mean"], det["ssl_flexmatch"]["testB_roc_mean"], det["sst_ast30"]["testB_roc_mean"], "Test B ROC-AUC"),
     ]:
         ax.plot(fracs, s_v, "o--", color="#7f8c8d", linewidth=2, markersize=7, label="Supervised LoRA AST (H0)")
-        ax.plot(fracs, k_v, "s-", color="#2980b9", linewidth=2.2, markersize=7, label="LoRA AST + Unweighted KL (27 Nov)")
-        ax.plot(hf_fracs, h_v, "D-", color="#1e8449", linewidth=2.6, markersize=8.5, label="HF-AST (Ours: Lifter + Multi-Layer + Patch-IRM + KL)")
-        ax.scatter([30], [fm_v], marker="^", s=85, color="#e67e22", zorder=6, label="FixMatch (30%)")
-        ax.scatter([30], [fl_v], marker="v", s=85, color="#8e44ad", zorder=6, label="FlexMatch (30%)")
+        ax.plot(fracs, k_v, "s-", color="#2980b9", linewidth=2.2, markersize=7, label="LoRA AST + Unweighted KL (UDA)")
+        ax.plot(hf_fracs, h_v, "D-", color="#1e8449", linewidth=2.6, markersize=8, label="HF-AST v1 (Ours: Lifter+ML+Patch-IRM+KL)")
+        ax.scatter([30], [fm_v], marker="^", s=85, color="#e67e22", zorder=6, label="FixMatch 2020 (30%, 3 seeds)")
+        ax.scatter([30], [fl_v], marker="v", s=85, color="#8e44ad", zorder=6, label="FlexMatch 2021 (30%, 3 seeds)")
+        ax.scatter([30], [sst_v], marker="P", s=85, color="#c0392b", zorder=6, label="SST 2025 Plain AST (30%, 3 seeds)")
         ax.set_xscale("log")
-        ax.set_xticks([5, 10, 30, 100])
-        ax.set_xticklabels(["5%", "10%", "30%", "100%"])
+        ax.set_xticks([5, 10, 30, 50, 100])
+        ax.set_xticklabels(["5%", "10%", "30%", "50%", "100%"])
         ax.set_xlabel("Percentage of Labelled HumBugDB Recordings", fontweight="bold")
         ax.set_ylabel(ylab, fontweight="bold")
         ax.grid(True, alpha=0.25)
         for xf, yf in zip(hf_fracs, h_v):
-            ax.annotate(f"{yf:.3f}", (xf, yf), textcoords="offset points", xytext=(0, 8), ha="center", fontsize=8.5, fontweight="bold", color="#1e8449")
-    ax1.set_title("Label Efficiency: Test B PR-AUC", fontweight="bold")
-    ax2.set_title("Label Efficiency: Test B ROC-AUC", fontweight="bold")
-    ax1.legend(loc="lower right", fontsize=7.8)
-    fig.suptitle("Semi-Supervised Learning: HF-AST with 30% Labels Beats 100%-Label Supervised Training", fontsize=11.5, fontweight="bold")
+            dy = 9 if xf != 50 else -14
+            ax.annotate(f"{yf:.3f}", (xf, yf), textcoords="offset points", xytext=(0, dy), ha="center", fontsize=8.3, fontweight="bold", color="#1e8449")
+    ax1.set_title("Label Efficiency: Test B PR-AUC (5%–100%)", fontweight="bold")
+    ax2.set_title("Label Efficiency: Test B ROC-AUC (5%–100%)", fontweight="bold")
+    ax1.legend(loc="lower right", fontsize=7.4)
+    fig.suptitle("Semi-Supervised Label Curve: Even 5%–10% HF-AST Beats 100%-Label Supervised H0!", fontsize=11.3, fontweight="bold")
     fig.savefig(os.path.join(figs_dir, "hf_ssl_label_curve.png"), dpi=220)
+    plt.close(fig)
+
+    # ------------------------------------------------------------------ Fig 6 (NEW): 2025-2026 SSL Arch & Multi-SNR Sweep
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.4), constrained_layout=True)
+    arch_rows = [
+        ("Scratch FDY-CRNN + SSL\n(1.5M, 3rd Backbone)", det["fdy_crnn_ssl30"]["testB_pr_mean"], 0.0, "#95a5a6"),
+        ("Sup 30% (Plain AST, 3s)", det["ssl_sup30"]["testB_pr_mean"], det["ssl_sup30"]["testB_pr_sd"], "#7f8c8d"),
+        ("SST 2025 (Plain AST, 3s)", det["sst_ast30"]["testB_pr_mean"], det["sst_ast30"]["testB_pr_sd"], "#c0392b"),
+        ("FixMatch 2020 (3s)", det["ssl_fixmatch"]["testB_pr_mean"], det["ssl_fixmatch"]["testB_pr_sd"], "#e67e22"),
+        ("FlexMatch 2021 (3s)", det["ssl_flexmatch"]["testB_pr_mean"], det["ssl_flexmatch"]["testB_pr_sd"], "#8e44ad"),
+        ("UDA / KL (Plain AST, 3s)", det["ssl_klmatch"]["testB_pr_mean"], det["ssl_klmatch"]["testB_pr_sd"], "#2980b9"),
+        ("HF-AST v2 (FDY+LAST)+KL (3s)", det["hf_v2_kl_ssl30"]["testB_pr_mean"], det["hf_v2_kl_ssl30"]["testB_pr_sd"], "#27ae60"),
+        ("HF-AST v2 (FDY+LAST)+SST (3s)", det["hf_v2_sst_ssl30"]["testB_pr_mean"], det["hf_v2_sst_ssl30"]["testB_pr_sd"], "#229954"),
+        ("HF-AST v1 + KL (3s, CHAMP)", det["hf_ssl30_nocf"]["testB_pr_mean"], det["hf_ssl30_nocf"]["testB_pr_sd"], "#145a32"),
+    ]
+    yy = np.arange(len(arch_rows))
+    ax1.barh(yy, [r[1] for r in arch_rows], xerr=[r[2] if r[2] > 0 else np.nan for r in arch_rows],
+             color=[r[3] for r in arch_rows], edgecolor="black", linewidth=0.5, capsize=3)
+    ax1.set_yticks(yy)
+    ax1.set_yticklabels([r[0] for r in arch_rows], fontsize=8.3)
+    ax1.invert_yaxis()
+    ax1.set_xlim(0.70, 0.975)
+    ax1.set_xlabel("HumBugDB Test B PR-AUC (Mean ± SD Across 3 Seeds)", fontweight="bold")
+    ax1.set_title("A. 3-Seed SSL & Architecture Comparison (30% Labels)", fontweight="bold")
+    ax1.axvline(det["ssl_oracle"]["testB_pr_mean"], color="#34495e", linestyle="--", linewidth=1.2, label="100% Supervised H0 (0.909)")
+    for i, (_, v, sd, _) in enumerate(arch_rows):
+        txt = f"{v:.3f}±{sd:.3f}" if sd > 0 else f"{v:.3f}"
+        ax1.text(v + sd + 0.004, i, txt, va="center", fontsize=7.8, fontweight="bold")
+    ax1.legend(loc="upper right", fontsize=8)
+
+    snr_x = [0, 1, 2, 3, 4, 5]
+    snr_labels = ["-10 dB", "-5 dB", "0 dB", "+5 dB", "+10 dB", "Clean"]
+    snr_keys = ["m10_mean", "m5_mean", "z0_mean", "p5_mean", "p10_mean", "clean_mean"]
+    curves = [
+        ("Sup 30% (Plain AST, 3s)", "ssl_sup30", "#7f8c8d", "--", "o"),
+        ("Scratch FDY-CRNN (1.5M, Sup30)", "fdy_crnn_sup30", "#e67e22", "-.", "^"),
+        ("SST 2025 (Plain AST, 3s)", "sst_ast30", "#c0392b", ":", "s"),
+        ("HF-AST v1 + KL (3s)", "hf_ssl30_nocf", "#145a32", "-", "D"),
+        ("HF-AST + LAST-Head (3 loops, s0)", "hf_last_ssl30", "#2980b9", "-", "P"),
+        ("HF-AST + Cond-Mixup+NCE (s0)", "hf_cmix_ssl30", "#8e44ad", "-", "*"),
+    ]
+    for lbl, key, col, ls, mk in curves:
+        if det.get(key):
+            ys = [det[key][k] for k in snr_keys]
+            ax2.plot(snr_x, ys, linestyle=ls, marker=mk, color=col, linewidth=2.1, markersize=7, label=lbl)
+    ax2.set_xticks(snr_x)
+    ax2.set_xticklabels(snr_labels, fontweight="bold")
+    ax2.set_ylim(0.75, 1.00)
+    ax2.set_xlabel("Controlled Test-Time In-Band SNR (Held-Out pool_eval)", fontweight="bold")
+    ax2.set_ylabel("PR-AUC Across Noise Levels", fontweight="bold")
+    ax2.set_title("B. Multi-SNR Robustness Sweep (-10 dB to Clean)", fontweight="bold")
+    ax2.grid(True, alpha=0.25)
+    ax2.legend(loc="lower right", fontsize=7.6)
+    fig.suptitle("2025–2026 Audio SSL & Architecture Evaluation: Unseen-Domain Stability vs. Multi-SNR Robustness", fontsize=11.3, fontweight="bold")
+    fig.savefig(os.path.join(figs_dir, "hf_ssl26_arch_snr.png"), dpi=220)
     plt.close(fig)
 
     # ------------------------------------------------------------------ Fig 5: Per-Species Unseen Recall Heatmap
@@ -322,7 +379,7 @@ def make_figures(det, sp_ssdne_plus, sp_ssdne_sc, sp_runs, figs_dir):
     ax.set_title("BioDCASE 2026 CD-MSC: Per-Species Unseen-Domain Recall (Showing Which Species Are Rescued)", fontsize=11, fontweight="bold")
     fig.savefig(os.path.join(figs_dir, "hf_per_species_recall.png"), dpi=220)
     plt.close(fig)
-    print("Generated all 5 publication figures in", figs_dir)
+    print("Generated all 6 publication figures in", figs_dir)
 
 
 def main():
@@ -338,7 +395,10 @@ def main():
         "ssl_sup30", "ssl_selftrain", "ssl_fixmatch", "ssl_flexmatch", "ssl_snrmatch", "ssl_klmatch",
         "ssl_sup10", "ssl_kl10", "ssl_sup5", "ssl_kl5",
         "hf_det_full", "hf_det_irm_only", "hf_det_db", "hf_det_lift_ml", "hf_det_nocf",
-        "hf_ssl30_full", "hf_ssl30_nocf", "hf_ssl10_full", "hf_ssl10_nocf",
+        "hf_ssl30_full", "hf_ssl30_nocf", "hf_ssl10_full", "hf_ssl10_nocf", "hf_ssl5_nocf", "hf_ssl50_nocf",
+        "fdy_crnn_sup30", "fdy_crnn_ssl30", "sst_ast30",
+        "hf_fdy_ssl30", "hf_fpa_ssl30", "hf_last_ssl30", "hf_cmix_ssl30",
+        "hf_v2_sst_ssl30", "hf_v2_kl_ssl30",
     ]
     det = {}
     for p in det_prefs:
@@ -368,8 +428,19 @@ def main():
         ("hf_ssl30_nocf_vs_oracle100_PR", "hf_ssl30_nocf", "ssl_oracle", "preds_testB.npz", "pr"),
         ("hf_ssl30_nocf_vs_oracle100_ROC", "hf_ssl30_nocf", "ssl_oracle", "preds_testB.npz", "roc"),
         ("hf_ssl30_nocf_vs_fixmatch_PR", "hf_ssl30_nocf", "ssl_fixmatch", "preds_testB.npz", "pr"),
+        ("hf_ssl30_nocf_vs_fixmatch_ROC", "hf_ssl30_nocf", "ssl_fixmatch", "preds_testB.npz", "roc"),
+        ("hf_ssl30_nocf_vs_flexmatch_PR", "hf_ssl30_nocf", "ssl_flexmatch", "preds_testB.npz", "pr"),
+        ("hf_ssl30_nocf_vs_flexmatch_ROC", "hf_ssl30_nocf", "ssl_flexmatch", "preds_testB.npz", "roc"),
         ("hf_ssl30_nocf_vs_kl30_PR", "hf_ssl30_nocf", "ssl_klmatch", "preds_testB.npz", "pr"),
         ("hf_ssl30_nocf_vs_kl30_ROC", "hf_ssl30_nocf", "ssl_klmatch", "preds_testB.npz", "roc"),
+        ("hf_ssl30_nocf_vs_sst25_PR", "hf_ssl30_nocf", "sst_ast30", "preds_testB.npz", "pr"),
+        ("hf_ssl30_nocf_vs_sst25_ROC", "hf_ssl30_nocf", "sst_ast30", "preds_testB.npz", "roc"),
+        ("hf_v2_sst_vs_sst25_PR", "hf_v2_sst_ssl30", "sst_ast30", "preds_testB.npz", "pr"),
+        ("hf_v2_sst_vs_sst25_ROC", "hf_v2_sst_ssl30", "sst_ast30", "preds_testB.npz", "roc"),
+        ("hf_v2_sst_vs_oracle100_PR", "hf_v2_sst_ssl30", "ssl_oracle", "preds_testB.npz", "pr"),
+        ("hf_v2_sst_vs_oracle100_ROC", "hf_v2_sst_ssl30", "ssl_oracle", "preds_testB.npz", "roc"),
+        ("hf_v2_kl_vs_oracle100_PR", "hf_v2_kl_ssl30", "ssl_oracle", "preds_testB.npz", "pr"),
+        ("hf_v2_kl_vs_oracle100_ROC", "hf_v2_kl_ssl30", "ssl_oracle", "preds_testB.npz", "roc"),
         ("hf_ssl10_nocf_vs_sup10_PR", "hf_ssl10_nocf", "ssl_sup10", "preds_testB.npz", "pr"),
         ("hf_ssl10_nocf_vs_oracle100_PR", "hf_ssl10_nocf", "ssl_oracle", "preds_testB.npz", "pr"),
     ]
