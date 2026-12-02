@@ -1,4 +1,4 @@
-"""Frequency-Dynamic CRNN (FDY-CRNN) — Non-Transformer 3rd Backbone Family
+"""Frequency-Dynamic CRNN (FDY-CRNN), Non-Transformer 3rd Backbone Family
 (inspired by Hyeonuk Nam 2025, arXiv:2506.12785: Frequency Dynamic Convolutions for SED).
 
 Designed as a clean, fast (~1.5M-param, ~5 min/run on GPU), scratch-trained non-Transformer
@@ -8,7 +8,7 @@ identical data splits, evaluation metrics, temperature scaling, and multi-SNR sw
 Architecture:
   1. Frequency-Contrast residual filter (optional --lifter 1)
   2. 4-stage 2D CNN where stages 2..4 use Frequency-Dynamic Convolutions (K=4 basis kernels
-     adaptively weighted per frequency bin!)
+     adaptively weighted per frequency bin.)
   3. 2-layer Bidirectional GRU across time frames
   4. Attention pooling over time -> binary logit
 

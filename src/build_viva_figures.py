@@ -148,7 +148,7 @@ def make_figures(det, sp_ssdne_plus, sp_ssdne_sc, sp_runs, figs_dir):
     ax.invert_yaxis()
     ax.set_xlim(0.70, 0.985)
     ax.set_xlabel("HumBugDB Test B Score (Unseen Noisy Home Phone Domain)", fontweight="bold")
-    ax.set_title("Task 1 — Mosquito Detection: Published SOTA to Harmonic-Focus AST", fontsize=11, fontweight="bold")
+    ax.set_title("Task 1 Mosquito Detection: Published SOTA to Harmonic-Focus AST", fontsize=11, fontweight="bold")
     ax.axvline(0.749, color="#7f8c8d", linestyle="--", linewidth=1, alpha=0.7)
     for i, (pr, roc) in enumerate(zip(prs, rocs)):
         ax.text(pr + 0.003, i - h / 2, f"{pr:.3f}", va="center", fontsize=8, fontweight="bold")
@@ -187,7 +187,7 @@ def make_figures(det, sp_ssdne_plus, sp_ssdne_sc, sp_runs, figs_dir):
     ax.invert_yaxis()
     ax.set_xlim(0.14, 0.355)
     ax.set_xlabel("BioDCASE 2026 CD-MSC Dev Test Balanced Accuracy on Unseen Domains (BA_unseen)", fontweight="bold")
-    ax.set_title("Task 2 — Cross-Domain Mosquito Species vs 2026 SOTA (All on Official Dev Test Split)", fontsize=11.2, fontweight="bold")
+    ax.set_title("Task 2: Cross-Domain Mosquito Species vs 2026 SOTA (All on Official Dev Test Split)", fontsize=11.2, fontweight="bold")
     ax.axvline(0.175, color="#7f8c8d", linestyle="--", linewidth=1, alpha=0.7)
     ax.axvline(0.299, color="#f39c12", linestyle=":", linewidth=1.4, label="Gong et al. Oct 2026 Perch+MMD (0.299)")
     ax.axvline(0.313, color="#8e44ad", linestyle=":", linewidth=1.4, label="Gong et al. Oct 2026 Perch Full Composite Ens (0.313)")
@@ -240,7 +240,7 @@ def make_figures(det, sp_ssdne_plus, sp_ssdne_sc, sp_runs, figs_dir):
         short = n.split(":")[0]
         dx, dy = offsets.get(short, (-0.5, 0.002))
         ax2.annotate(f"{short} ({m:.3f})", (d_acc, m), xytext=(d_acc + dx, m + dy), fontsize=8.5, fontweight="bold")
-    ax2.set_xlabel("Recording-Domain Leakage Accuracy (% — Lower = Less Lab Shortcut)", fontweight="bold")
+    ax2.set_xlabel("Recording-Domain Leakage Accuracy (%, Lower = Less Lab Shortcut)", fontweight="bold")
     ax2.set_ylabel("Unseen-Domain Balanced Accuracy (BA_unseen)", fontweight="bold")
     ax2.set_title("Mechanism: Erasing Lab Shortcuts Unlocks Harmonics", fontsize=10.5, fontweight="bold")
     ax2.set_xlim(74, 99)
@@ -286,10 +286,10 @@ def make_figures(det, sp_ssdne_plus, sp_ssdne_sc, sp_runs, figs_dir):
         for xf, yf in zip(hf_fracs, h_v):
             dy = 9 if xf != 50 else -14
             ax.annotate(f"{yf:.3f}", (xf, yf), textcoords="offset points", xytext=(0, dy), ha="center", fontsize=8.3, fontweight="bold", color="#1e8449")
-    ax1.set_title("Label Efficiency: Test B PR-AUC (5%–100%)", fontweight="bold")
-    ax2.set_title("Label Efficiency: Test B ROC-AUC (5%–100%)", fontweight="bold")
+    ax1.set_title("Label Efficiency: Test B PR-AUC (5%-100%)", fontweight="bold")
+    ax2.set_title("Label Efficiency: Test B ROC-AUC (5%-100%)", fontweight="bold")
     ax1.legend(loc="lower right", fontsize=7.4)
-    fig.suptitle("Semi-Supervised Label Curve: Even 5%–10% HF-AST Beats 100%-Label Supervised H0!", fontsize=11.3, fontweight="bold")
+    fig.suptitle("Semi-Supervised Label Curve: Even 5%-10% HF-AST Beats 100%-Label Supervised H0", fontsize=11.3, fontweight="bold")
     fig.savefig(os.path.join(figs_dir, "hf_ssl_label_curve.png"), dpi=220)
     plt.close(fig)
 
@@ -344,7 +344,7 @@ def make_figures(det, sp_ssdne_plus, sp_ssdne_sc, sp_runs, figs_dir):
     ax2.set_title("B. Multi-SNR Robustness Sweep (-10 dB to Clean)", fontweight="bold")
     ax2.grid(True, alpha=0.25)
     ax2.legend(loc="lower right", fontsize=7.6)
-    fig.suptitle("2025–2026 Audio SSL & Architecture Evaluation: Unseen-Domain Stability vs. Multi-SNR Robustness", fontsize=11.3, fontweight="bold")
+    fig.suptitle("2025-2026 Audio SSL & Architecture Evaluation: Unseen-Domain Stability vs. Multi-SNR Robustness", fontsize=11.3, fontweight="bold")
     fig.savefig(os.path.join(figs_dir, "hf_ssl26_arch_snr.png"), dpi=220)
     plt.close(fig)
 
@@ -415,7 +415,7 @@ def main():
             continue
         sp_runs[nm] = json.load(open(p))
 
-    # Recording-level paired bootstrap comparisons (PR-AUC and ROC-AUC on Test B!)
+    # Recording-level paired bootstrap comparisons (PR-AUC and ROC-AUC on Test B)
     pairs = [
         ("hf_det_nocf_vs_oracle100_PR", "hf_det_nocf", "ssl_oracle", "preds_testB.npz", "pr"),
         ("hf_det_nocf_vs_oracle100_ROC", "hf_det_nocf", "ssl_oracle", "preds_testB.npz", "roc"),

@@ -196,7 +196,7 @@ def plot_sota_bars(det_summary, sp_summary, figs_dir):
     ax.invert_yaxis()
     ax.set_xlim(0.70, 0.97)
     ax.set_xlabel("HumBugDB Test B PR-AUC (Unseen Noisy Home Phone Domain)", fontsize=10, fontweight="bold")
-    ax.set_title("Task 1 — Mosquito Detection: Evolution from Published CNN to Harmonic-Focus AST", fontsize=11.5, fontweight="bold")
+    ax.set_title("Task 1 Mosquito Detection: Evolution from Published CNN to Harmonic-Focus AST", fontsize=11.5, fontweight="bold")
     ax.axvline(0.749, color="#7f8c8d", linestyle="--", linewidth=1, alpha=0.8)
     for b, v in zip(bars, vals):
         ax.text(v + 0.003, b.get_y() + b.get_height() / 2, f"{v:.3f}", va="center", fontsize=8.5, fontweight="bold")
@@ -236,7 +236,7 @@ def plot_sota_bars(det_summary, sp_summary, figs_dir):
     ax.invert_yaxis()
     ax.set_xlim(0.14, max(s_vals) + 0.05)
     ax.set_xlabel("BioDCASE 2026 CD-MSC Balanced Accuracy on Unseen Domains (BA_unseen)", fontsize=10, fontweight="bold")
-    ax.set_title("Task 2 — Cross-Domain Mosquito Species Classification vs 2026 SOTA", fontsize=11.5, fontweight="bold")
+    ax.set_title("Task 2: Cross-Domain Mosquito Species Classification vs 2026 SOTA", fontsize=11.5, fontweight="bold")
     ax.axvline(0.185, color="#7f8c8d", linestyle="--", linewidth=1, alpha=0.8)
     ax.axvline(0.299, color="#f39c12", linestyle=":", linewidth=1.2, alpha=0.9)
     for b, v in zip(bars, s_vals):

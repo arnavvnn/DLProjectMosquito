@@ -45,7 +45,7 @@
 
 | Idea (borrowed from) | What it does | Test B PR-AUC | Δ vs KL (recording-level 95% CI) |
 |---|---|---|---|
-| KL consistency alone (reference) | clean-vs-noisy agreement | 0.920 | – |
+| KL consistency alone (reference) | clean-vs-noisy agreement | 0.920 | - |
 | **Counterfactual noise twin** (counterfactual augmentation, NLP/causal ML) | exact noise without the mosquito trained as a negative, plus a ranking margin | **0.934** | **+0.014 [+0.001, +0.030]** |
 | SNR as an auxiliary target (noise-aware training, speech) | predict the mixture SNR from the embedding | 0.915 | −0.004 [−0.018, +0.008] |
 | Stronger KL (λ = 3) | more agreement pressure | 0.913 | −0.007 [−0.018, +0.005] |
@@ -57,13 +57,13 @@
 | Freq-MixStyle (device-robust ASC), on H0 | swap per-frequency statistics between clips | 0.887 | −0.032 [−0.051, −0.017] |
 | SNR weighting, mosquito mixtures only, on H0 | weighting kept off background-only mixtures | 0.891 | −0.028 [−0.062, −0.000] |
 | SNR weighting, gentler curve, on H0 | s0 annealed to −10 dB | 0.905 | −0.015 [−0.029, −0.004] |
-| Tent test-time adaptation (vision/medical imaging) | entropy minimisation on test windows | −0.010 to −0.029 on all 6 models | – |
-| Per-device score normalisation (speaker verification) | z-normalise scores per device | 0.893 (from H0's 0.916) | – |
+| Tent test-time adaptation (vision/medical imaging) | entropy minimisation on test windows | −0.010 to −0.029 on all 6 models | - |
+| Per-device score normalisation (speaker verification) | z-normalise scores per device | 0.893 (from H0's 0.916) | - |
 | Attention-MIL pooling (computational pathology) | gated attention over patch tokens instead of the mean | 0.924 | +0.005 [−0.008, +0.019] |
 | Adaptive band gating (radio-astronomy RFI excision) | per-clip learned gates on frequency bins | 0.918 | −0.002 [−0.009, +0.007] |
 | Harmonic stacking (pitch detection, pulsar searches) | add energy at 2×, 3× and 4× each bin's frequency | 0.903 | −0.017 [−0.035, −0.001] |
-| KL repeat, identical settings (noise floor) | – | 0.902 | −0.018 |
-| Counterfactual twin, seed 1 | – | 0.921 | −0.014 vs KL seed 1 (0.935) |
+| KL repeat, identical settings (noise floor) | - | 0.902 | −0.018 |
+| Counterfactual twin, seed 1 | - | 0.921 | −0.014 vs KL seed 1 (0.935) |
 
 - **The counterfactual noise twin, in one line.**
   - For every positive mixture x + g·n, the exact scaled noise g·n (same out-of-band replacement, same channel colouring) is also trained as a negative.

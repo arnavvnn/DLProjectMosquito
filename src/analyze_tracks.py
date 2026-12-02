@@ -497,7 +497,7 @@ def main():
                      "we therefore do not claim disentanglement." if pr.get("roc_auc", 0) > 0.7 else "")))
     q.append(("How do you know these differences aren't seed noise or test-set tuning?",
               "- No model selection on test data: the final epoch is evaluated and temperature is fitted on validation only.\n"
-              f"- {(lambda lo, hi: str(lo) if lo == hi else f'{lo}–{hi}')(min(len(R[x]) for x in R if x != 'det_h0'), max(len(R[x]) for x in R if x != 'det_h0'))} seeds per arm, with the same labelled split for every method within a seed.\n"
+              f"- {(lambda lo, hi: str(lo) if lo == hi else f'{lo}-{hi}')(min(len(R[x]) for x in R if x != 'det_h0'), max(len(R[x]) for x in R if x != 'det_h0'))} seeds per arm, with the same labelled split for every method within a seed.\n"
               "- Paired bootstrap on seed-averaged predictions, resampling the 163 Test B recordings, not windows (window-level CIs are too narrow).\n"
               "- The measured single-seed noise is about 0.02 PR-AUC, and we do not interpret differences inside that.\n"
               "- The VAE never saw `pool_eval`, the noise used in the SNR sweep."))
